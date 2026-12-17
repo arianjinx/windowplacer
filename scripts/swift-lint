@@ -25,7 +25,21 @@ rules=(
   "an unchecked escape hatch; stop sharing the value or isolate it to an actor	@unchecked Sendable|nonisolated\(unsafe\)"
   "XCTest; write Swift Testing tests	^import XCTest"
   "a class that is not final; mark it final unless something subclasses it	^[[:space:]]*((private|fileprivate|public|package|internal)[[:space:]]+)?class[[:space:]]+[A-Z]"
+  "a private or dynamically loaded symbol; the app links public API only, so an OS update cannot break its launch	@_silgen_name|@_cdecl|(^|[^A-Za-z0-9_])(dlopen|dlsym|NSClassFromString)\(|_AXUIElementGetWindow|(^|[^A-Za-z0-9_])(CGS|SLS)[A-Z][A-Za-z]*\("
 )
+
+# Every call into another app goes through Placer.swift, and the drag watcher's observer in DragSnap.swift only
+# listens. Placer's two writes are the only ones, so a snap stays one size write and one position write.
+for f in "${files[@]}"; do
+  case $(basename "$f") in
+    Placer.swift) continue ;;
+    DragSnap.swift) pattern='AXUIElement(SetAttributeValue|PerformAction)' ;;
+    *) pattern='(^|[^A-Za-z0-9_])AX(UIElement|Observer)[A-Z][A-Za-z]*\(' ;;
+  esac
+  while IFS=: read -r line _; do
+    [ -n "$line" ] && report "$f:$line: an Accessibility call outside Placer; every call into another app goes through Placer, off the main thread"
+  done < <(grep -nE -- "$pattern" "$f" || true)
+done
 
 for f in "${files[@]}"; do
   code=$(sed -E -e 's/"([^"\\]|\\.)*"/""/g' -e 's/`[^`]*`/``/g' "$f")
