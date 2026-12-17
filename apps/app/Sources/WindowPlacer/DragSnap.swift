@@ -11,6 +11,7 @@ final class DragSnap {
   private let observer = MoveObserver()
   private var isOn = false
   private var activation: NSObjectProtocol?
+  private var launch: NSObjectProtocol?
   private var monitor: Any?
   private var preview: NSWindow?
   private var zone: (action: Action, display: Display)?
@@ -41,6 +42,8 @@ final class DragSnap {
     }
   }
 
+  /// An app that is still launching when it comes to the front can refuse the observer, so the app is watched
+  /// again once it finishes launching. Both are app events, so an idle Mac wakes nothing here.
   private func start() {
     let center = NSWorkspace.shared.notificationCenter
     activation = center.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) {
@@ -49,12 +52,21 @@ final class DragSnap {
       let pid = app?.processIdentifier
       MainActor.assumeIsolated { watch(pid) }
     }
+    launch = center.addObserver(forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main) {
+      [unowned self] note in
+      let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+      let pid = app?.processIdentifier
+      MainActor.assumeIsolated {
+        if let pid, pid == NSWorkspace.shared.frontmostApplication?.processIdentifier { watch(pid) }
+      }
+    }
     watch(NSWorkspace.shared.frontmostApplication?.processIdentifier)
   }
 
   private func stop() {
-    if let activation { NSWorkspace.shared.notificationCenter.removeObserver(activation) }
+    for event in [activation, launch].compactMap({ $0 }) { NSWorkspace.shared.notificationCenter.removeObserver(event) }
     activation = nil
+    launch = nil
     stopTracking()
     Task { await observer.stop() }
   }

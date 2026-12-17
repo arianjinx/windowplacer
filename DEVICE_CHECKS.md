@@ -31,7 +31,7 @@ Commit `apps/app/assets/Assets.car` and `AppIcon.icns` that `scripts/icon.sh` wr
 - ⌃⌥⌘→ on one display beeps and does nothing. On two displays the window keeps its share of the screen and stays on the target display, and a repeat moves it back.
 - A hung app, such as one paused with `kill -STOP <pid>`, makes one shortcut beep after about a tenth of a second and leaves WindowPlacer responsive.
 - Settings: record a new shortcut, clear one, record one macOS or another app holds and read the warning, then Reset to Defaults…. The window fits 16 shortcut rows on the smallest display in use.
-- Drag snapping off: `sample $(pgrep WindowPlacer) 3` shows no AXObserver activity. On: dragging a window to each edge and corner shows the preview and snaps on release, and releasing elsewhere does nothing. With macOS edge tiling on, the Settings sheet offers to turn it off, and Turn Off stops macOS tiling at the same edges.
+- Drag snapping off: `sample $(pgrep WindowPlacer) 3` shows no AXObserver activity. On: dragging a window to each edge and corner shows the preview and snaps on release, and releasing elsewhere does nothing. Quit an app, open it again, and drag its first window to an edge as soon as it appears: it snaps, without switching away and back. With macOS edge tiling on, the Settings sheet offers to turn it off, and Turn Off stops macOS tiling at the same edges.
 - The menu bar icon (a window, left half filled), the menu with the key equivalents printed beside each action, and the app icon in the DMG look right in light and dark.
 - Compare with the original on the same Mac: time from shortcut press to the window settled, on a slow app and a fast one, and footprint and idle CPU through `scripts/score --bench`.
 
