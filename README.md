@@ -39,6 +39,8 @@ WindowPlacer is in English, Indonesian, German, Spanish, French, Japanese and Si
 
 WindowPlacer asks for Accessibility access, which is how any app moves another app's windows. It uses only the public Accessibility API, each call with a short timeout, off the main thread. It reads no window content, records no keystrokes outside its own shortcuts, and makes no network connections.
 
+From macOS 27.3 you can let WindowPlacer control only the apps you choose. A shortcut in any other app beeps, and the WindowPlacer menu then names that app with a link to the setting that allows it.
+
 ## Uninstall
 
 1. Open the WindowPlacer menu and turn off Start at Login.

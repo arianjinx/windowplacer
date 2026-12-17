@@ -21,13 +21,21 @@ final class Controller {
     if Store.dragSnap { drag.setOn(true) }
   }
 
+  /// Apps macOS did not let WindowPlacer control at their last shortcut, by name, so the menu can ask for access.
+  private(set) var refusedApps: Set<String> = []
+
   /// Places the frontmost app's focused window. The work runs on the placer's executor, so this returns at once.
   func perform(_ action: Action) {
-    guard AX.ensureTrusted(), let pid = frontmostPid() else { return }
+    guard AX.ensureTrusted(), let app = frontmostApp() else {
+      NSSound.beep()
+      return
+    }
     let displays = Screens.displays()
+    let pid = app.processIdentifier, name = app.localizedName ?? app.bundleIdentifier ?? ""
     Task {
-      let placed = await placer.perform(action, pid: pid, displays: displays)
-      if !placed { NSSound.beep() }
+      let missed = await placer.perform(action, pid: pid, displays: displays)
+      if missed == .refused { refusedApps.insert(name) } else { refusedApps.remove(name) }
+      if missed != nil { NSSound.beep() }
     }
   }
 
@@ -86,10 +94,10 @@ final class Controller {
     }
   }
 
-  private func frontmostPid() -> pid_t? {
-    guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier,
-      pid != ProcessInfo.processInfo.processIdentifier
+  private func frontmostApp() -> NSRunningApplication? {
+    guard let app = NSWorkspace.shared.frontmostApplication,
+      app.processIdentifier != ProcessInfo.processInfo.processIdentifier
     else { return nil }
-    return pid
+    return app
   }
 }

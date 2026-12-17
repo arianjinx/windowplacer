@@ -1,4 +1,5 @@
 "%@:" = "%@：";
+"Allow Access to Place %@ Windows…" = "允许访问以摆放“%@”的窗口…";
 "Allow Accessibility to Place Windows…" = "允许辅助功能以摆放窗口…";
 "Another app already uses this shortcut. Pick another." = "另一个 App 已在使用此快捷键。请另选一个。";
 "Apps use this shortcut for %@. Pick another." = "App 将此快捷键用于“%@”。请另选一个。";

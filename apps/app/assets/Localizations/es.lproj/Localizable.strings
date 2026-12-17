@@ -1,4 +1,5 @@
 "%@:" = "%@:";
+"Allow Access to Place %@ Windows…" = "Permitir acceso para colocar ventanas de «%@»…";
 "Allow Accessibility to Place Windows…" = "Permitir Accesibilidad para colocar ventanas…";
 "Another app already uses this shortcut. Pick another." = "Otra app ya usa este atajo. Elige otro.";
 "Apps use this shortcut for %@. Pick another." = "Las apps usan este atajo para %@. Elige otro.";

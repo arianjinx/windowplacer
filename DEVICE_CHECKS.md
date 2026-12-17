@@ -17,8 +17,9 @@ Commit `apps/app/assets/Assets.car` and `AppIcon.icns` that `scripts/icon.sh` wr
 
 1. `bun run install:app`, then press ⌃⌥← in any app. macOS shows the Accessibility prompt. Allow WindowPlacer.
 2. Before the permission, the menu shows "Allow Accessibility to Place Windows…" at the top and a shortcut press beeps. After it, the item is gone.
-3. A rebuild changes the ad-hoc signature, and macOS then asks again. Remove the old WindowPlacer entry in System Settings › Privacy & Security › Accessibility and add it back.
-4. To bench with drag snapping on, grant Accessibility to the terminal that runs `scripts/bench`, because it launches the binary directly.
+3. On macOS 27.3 or later, allow WindowPlacer for one chosen app only. A shortcut in another app beeps, and the menu then shows "Allow Access to Place <App> Windows…" at the top. Note which error the refused call returned: the app expects `kAXErrorAPIDisabled`, and treats `kAXErrorCannotComplete` as a slow app. Check that the item opens the pane that holds the per-app choice, then allow the app: its next shortcut places the window and the item is gone.
+4. A rebuild changes the ad-hoc signature, and macOS then asks again. Remove the old WindowPlacer entry in System Settings › Privacy & Security › Accessibility and add it back.
+5. To bench with drag snapping on, grant Accessibility to the terminal that runs `scripts/bench`, because it launches the binary directly.
 
 ## By hand
 

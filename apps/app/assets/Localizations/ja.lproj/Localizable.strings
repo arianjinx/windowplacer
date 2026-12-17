@@ -1,4 +1,5 @@
 "%@:" = "%@：";
+"Allow Access to Place %@ Windows…" = "「%@」のウインドウを配置するためにアクセスを許可…";
 "Allow Accessibility to Place Windows…" = "ウインドウを配置するためにアクセシビリティを許可…";
 "Another app already uses this shortcut. Pick another." = "このショートカットは別のアプリが使用しています。別のものを選んでください。";
 "Apps use this shortcut for %@. Pick another." = "このショートカットはアプリで「%@」に使われています。別のものを選んでください。";

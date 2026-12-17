@@ -113,6 +113,14 @@ let loose = Box(x: 100, y: 100, width: 500, height: 400)
   #expect(try #require(Edges.zone(x: 1440, y: 700, in: displays)).display == external)
 }
 
+@Test func `only a refusal asks the person to act, never an app that timed out`() {
+  #expect(Miss(accessibilityError: -25211) == .refused)
+  #expect(Miss(accessibilityError: -25204) == .noAnswer)
+  for code in Int32(-25300)...0 where code != -25211 {
+    #expect(Miss(accessibilityError: code) != .refused, "\(code)")
+  }
+}
+
 func place(
   _ planner: inout Planner, _ action: Action, pid: Int32, window: Box, displays: [Display], host: Display? = nil
 ) throws -> Box {

@@ -18,10 +18,12 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
   func menuNeedsUpdate(_ menu: NSMenu) {
     menu.removeAllItems()
-    if !AX.isTrusted() {
-      menu.addItem(entry(localized("Allow Accessibility to Place Windows…"), #selector(openAccess)))
-      menu.addItem(.separator())
-    }
+    let access =
+      AX.isTrusted()
+      ? controller.refusedApps.sorted().map { String(format: localized("Allow Access to Place %@ Windows…"), $0) }
+      : [localized("Allow Accessibility to Place Windows…")]
+    for title in access { menu.addItem(entry(title, #selector(openAccess))) }
+    if !access.isEmpty { menu.addItem(.separator()) }
     let keys = Store.hotkeys()
     for (index, group) in Action.groups.enumerated() {
       if index > 0 { menu.addItem(.separator()) }

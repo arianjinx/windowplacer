@@ -15,27 +15,24 @@ actor Placer {
 
   func setCycles(_ on: Bool) { planner.cycles = on }
 
-  /// Places the focused window of `pid`. Returns false when it could not, such as no window, a full-screen
-  /// window, an app that did not answer in time, or a next display with only one display.
-  func perform(_ action: Action, pid: pid_t, displays: [Display], host: Display? = nil) -> Bool {
+  /// Places the focused window of `pid`, or says why it could not, such as no window, a full-screen window,
+  /// an app that did not answer in time, an app macOS does not let WindowPlacer control, or one display only.
+  func perform(_ action: Action, pid: pid_t, displays: [Display], host: Display? = nil) -> Miss? {
     let app = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(app, Self.timeout)
-    guard let window = focusedWindow(of: app) else { return false }
+    var value: CFTypeRef?
+    let found = AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute as CFString, &value)
+    guard found == .success, let value, CFGetTypeID(value) == AXUIElementGetTypeID() else {
+      return Miss(accessibilityError: found.rawValue)
+    }
+    let window = unsafeDowncast(value, to: AXUIElement.self)
     AXUIElementSetMessagingTimeout(window, Self.timeout)
     guard let current = read(window), !current.fullScreen,
       let target = planner.plan(action, pid: pid, window: current.box, displays: displays, host: host),
       write(target, from: current.box, to: window)
-    else { return false }
+    else { return .nothing }
     if let actual = read(window), actual.box != current.box { planner.settle(actual.box) }
-    return true
-  }
-
-  private func focusedWindow(of app: AXUIElement) -> AXUIElement? {
-    var value: CFTypeRef?
-    guard AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute as CFString, &value) == .success,
-      let value, CFGetTypeID(value) == AXUIElementGetTypeID()
-    else { return nil }
-    return unsafeDowncast(value, to: AXUIElement.self)
+    return nil
   }
 
   /// The window's frame and whether it is full screen, from one Accessibility call.

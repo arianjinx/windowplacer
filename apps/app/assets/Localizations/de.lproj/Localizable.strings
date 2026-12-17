@@ -1,4 +1,5 @@
 "%@:" = "%@:";
+"Allow Access to Place %@ Windows…" = "Zugriff zum Anordnen der Fenster von „%@“ erlauben …";
 "Allow Accessibility to Place Windows…" = "Bedienungshilfen zum Anordnen von Fenstern erlauben …";
 "Another app already uses this shortcut. Pick another." = "Eine andere App verwendet diesen Kurzbefehl bereits. Wähle einen anderen.";
 "Apps use this shortcut for %@. Pick another." = "Apps verwenden diesen Kurzbefehl für „%@“. Wähle einen anderen.";
