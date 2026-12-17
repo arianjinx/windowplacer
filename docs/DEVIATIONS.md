@@ -16,7 +16,7 @@ Intended differences from a rule in GOAL.md, with the reason.
 
 ## `-readyFile` is how launch time is measured
 
-Dimmer times launch to its overlay window. WindowPlacer shows no window at launch, so it writes the file named by `-readyFile` once the status item and shortcuts are up. The flag is read from UserDefaults like any launch argument and does nothing when absent.
+Some apps time launch to their first window. WindowPlacer shows no window at launch, so it writes the file named by `-readyFile` once the status item and shortcuts are up. The flag is read from UserDefaults like any launch argument and does nothing when absent.
 
 ## R5 measures footprint and idle CPU, not time per snap
 
