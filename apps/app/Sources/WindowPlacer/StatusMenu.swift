@@ -13,7 +13,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     super.init()
     menu.delegate = self
     item.menu = menu
-    item.button?.image = Glyph.box.image(18, label: "WindowPlacer")
+    item.button?.image = Glyph.windowHalves.menuBarImage(label: "WindowPlacer")
   }
 
   func menuNeedsUpdate(_ menu: NSMenu) {
