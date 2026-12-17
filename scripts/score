@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# The meter for GOAL.md. Prints one JSON object: each rung's score and its first failing case.
+# Usage: scripts/score [--no-gate] [--bench] [--all]
+#   --no-gate  skip scripts/verify.sh; R0 prints "skipped"
+#   --bench    also run scripts/bench for R3 to R5 (about 2 minutes at the defaults; SCORE_RUNS, SCORE_IDLE)
+#   --all      list every failing case of R1 and R2 under "fails", not only first_fail
+# R5 compares with Original when ORIGINAL (a path to its executable) is set or /Applications/Original.app exists.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+gate=1 bench=0 all=0
+for arg in "$@"; do
+  case $arg in
+    --no-gate) gate=0 ;;
+    --bench) bench=1 ;;
+    --all) all=1 ;;
+    *) echo "score: unknown flag $arg" >&2; exit 2 ;;
+  esac
+done
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+r0=skipped
+if [ $gate = 1 ]; then
+  if scripts/verify.sh >"$tmp/gate" 2>&1; then r0=yes; else r0=no; fi
+fi
+
+# R1: each rule of the placement model has a seeded property test in the Properties suite that passes.
+rules=("a placed window is never bigger than its display's visible area" "three presses of a half return to the first size" "thirds always tile the visible width" "flipping twice returns the box" "carrying a window to another display keeps it inside that display")
+swift test --package-path apps/app --filter Properties >"$tmp/r1" 2>&1 || true
+r1_pass=0 r1_fails=()
+for rule in "${rules[@]}"; do
+  if grep -qF "✔ Test \"$rule\" passed" "$tmp/r1"; then
+    r1_pass=$((r1_pass + 1))
+  else
+    r1_fails+=("no passing property test named \"$rule\"")
+  fi
+done
+
+# R2: the packaged app is what the menubar standard says it is.
+r2_fails=()
+check() { "${@:2}" >/dev/null 2>&1 || r2_fails+=("$1"); }
+app=dist/WindowPlacer.app plist=dist/WindowPlacer.app/Contents/Info.plist
+plist_get() { /usr/libexec/PlistBuddy -c "Print :$1" "$plist" 2>/dev/null; }
+check "scripts/bundle.sh fails" scripts/bundle.sh
+check "codesign --verify --strict fails on $app" codesign --verify --strict "$app"
+check "bundle id is not me.arianpradana.windowplacer" test "$(plist_get CFBundleIdentifier)" = me.arianpradana.windowplacer
+check "LSUIElement is not true, so a Dock icon shows" test "$(plist_get LSUIElement)" = true
+version=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' package.json | head -1)
+check "CFBundleShortVersionString is not package.json's $version" test "$(plist_get CFBundleShortVersionString)" = "$version"
+minimum=$(sed -n 's/.*\.macOS(\.v\([0-9]*\)).*/\1.0/p' apps/app/Package.swift)
+check "LSMinimumSystemVersion is not the $minimum that apps/app/Package.swift targets" test "$(plist_get LSMinimumSystemVersion)" = "$minimum"
+r2_total=6 r2_pass=$((6 - ${#r2_fails[@]}))
+
+r3=null r4=null r5=null
+if [ $bench = 1 ]; then
+  original=${ORIGINAL:-}
+  [ -n "$original" ] || [ ! -x /Applications/Original.app/Contents/MacOS/Original ] || original=/Applications/Original.app/Contents/MacOS/Original
+  scripts/bench "${SCORE_RUNS:-5}" "${SCORE_IDLE:-20}" ${original:+"$original"} >"$tmp/bench" 2>&1
+  metric() { awk -v app="$1" -v key="$2" '$1 == app { found = 1; next } found && NF { for (i = 1; i <= NF; i++) { split($i, kv, "="); if (kv[1] ~ "^" key) { print kv[2]; exit } } }' "$tmp/bench"; }
+  idle_s=${SCORE_IDLE:-20}
+  cpu_per_s() { awk -v v="$(metric "$1" idle_cpu_ms)" -v s="$idle_s" 'BEGIN { printf "%.2f", v / s }'; }
+
+  launch=$(metric WindowPlacer launch_to_ready_ms)
+  r3=$(jq -cn --arg ms "$launch" '{name: "Start", score: ($ms | tonumber), unit: "ms from launch to ready, lower is better", frontier: 100, first_fail: (if ($ms | tonumber) > 0 and ($ms | tonumber) < 100 then null else "launch to ready is \($ms) ms, the bar is under 100 ms" end)}')
+
+  footprint=$(metric WindowPlacer footprint_mb) cpu=$(cpu_per_s WindowPlacer)
+  r4=$(jq -cn --arg mb "$footprint" --arg cpu "$cpu" '{name: "Floor", footprint_mb: ($mb | tonumber), idle_cpu_ms_per_s: ($cpu | tonumber), frontier: "under 20 MB and under 1 ms of CPU a second (0%)", first_fail: (if ($mb | tonumber) >= 20 then "footprint \($mb) MB, the floor is under 20 MB" elif ($cpu | tonumber) >= 1 then "idle CPU is \($cpu) ms a second, the floor is 0%" else null end)}')
+
+  if [ -n "$original" ]; then
+    their_mb=$(metric Original footprint_mb) their_cpu=$(cpu_per_s Original)
+    r5=$(jq -cn --arg mb "$footprint" --arg cpu "$cpu" --arg tmb "$their_mb" --arg tcpu "$their_cpu" '{name: "Beat Original", windowplacer: {footprint_mb: ($mb | tonumber), idle_cpu_ms_per_s: ($cpu | tonumber)}, original: {footprint_mb: ($tmb | tonumber), idle_cpu_ms_per_s: ($tcpu | tonumber)}, first_fail: (if ($mb | tonumber) > ($tmb | tonumber) then "footprint \($mb) MB is above Original'"'"'s \($tmb) MB" elif ($cpu | tonumber) > ($tcpu | tonumber) then "idle CPU \($cpu) ms a second is above Original'"'"'s \($tcpu)" else null end)}')
+  else
+    r5=$(jq -cn '{name: "Beat Original", score: "not measured", first_fail: "install Original, or set ORIGINAL to its executable"}')
+  fi
+fi
+
+list() { if [ $# = 0 ]; then echo '[]'; else printf '%s\n' "$@" | jq -R . | jq -sc .; fi; }
+r1_list=$(list ${r1_fails[@]+"${r1_fails[@]}"}) r2_list=$(list ${r2_fails[@]+"${r2_fails[@]}"})
+jq -cn \
+  --arg commit "$(git rev-parse --short HEAD)$([ -z "$(git status --porcelain)" ] || echo +dirty)" \
+  --arg machine "$(uname -s) $(sysctl -n machdep.cpu.brand_string), $(sysctl -n hw.ncpu) cores" \
+  --arg r0 "$r0" --argjson r1p $r1_pass --argjson r1t ${#rules[@]} --argjson r1f "$r1_list" \
+  --argjson r2p $r2_pass --argjson r2t $r2_total --argjson r2f "$r2_list" --argjson all $all \
+  --argjson r3 "$r3" --argjson r4 "$r4" --argjson r5 "$r5" '
+  def rung(name; p; t; f): {name: name, score: "\(p)/\(t)", pass: p, total: t, first_fail: (f[0] // null)} + (if $all == 1 then {fails: f} else {} end);
+  {commit: $commit, machine: $machine, R0: {name: "Gate", score: $r0}, R1: rung("Rules"; $r1p; $r1t; $r1f), R2: rung("Package"; $r2p; $r2t; $r2f),
+   R3: ($r3 // {name: "Start", score: "not measured", first_fail: "run scripts/score --bench"}),
+   R4: ($r4 // {name: "Floor", score: "not measured", first_fail: "run scripts/score --bench"}),
+   R5: ($r5 // {name: "Beat Original", score: "not measured", first_fail: "run scripts/score --bench"}),
+   R6: {name: "Taste", score: "manual", first_fail: "the owner has not signed off"}}'

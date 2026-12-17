@@ -1,0 +1,84 @@
+import Foundation
+
+/// A rectangle in points whose `y` grows downward, the way the Accessibility API reports a window.
+public struct Box: Equatable, Sendable {
+  public var x: Double
+  public var y: Double
+  public var width: Double
+  public var height: Double
+
+  public init(x: Double, y: Double, width: Double, height: Double) {
+    self.x = x
+    self.y = y
+    self.width = width
+    self.height = height
+  }
+
+  public var maxX: Double { x + width }
+  public var maxY: Double { y + height }
+  public var midX: Double { x + width / 2 }
+  public var midY: Double { y + height / 2 }
+  public var area: Double { width * height }
+
+  /// The area both boxes cover, zero when they only touch.
+  public func overlap(with other: Box) -> Double {
+    let w = min(maxX, other.maxX) - max(x, other.x)
+    let h = min(maxY, other.maxY) - max(y, other.y)
+    return w > 0 && h > 0 ? w * h : 0
+  }
+
+  public func contains(x px: Double, y py: Double) -> Bool {
+    px >= x && px < maxX && py >= y && py < maxY
+  }
+
+  public func isInside(_ outer: Box) -> Bool {
+    x >= outer.x && y >= outer.y && maxX <= outer.maxX && maxY <= outer.maxY
+  }
+
+  public func isClose(to other: Box, tolerance: Double) -> Bool {
+    abs(x - other.x) <= tolerance && abs(y - other.y) <= tolerance
+      && abs(width - other.width) <= tolerance && abs(height - other.height) <= tolerance
+  }
+}
+
+/// AppKit counts y upward from the bottom of the primary display, and Accessibility counts it downward
+/// from the top. The same flip converts in both directions.
+public enum Space {
+  public static func flipped(_ box: Box, primaryHeight: Double) -> Box {
+    Box(x: box.x, y: primaryHeight - box.y - box.height, width: box.width, height: box.height)
+  }
+
+  public static func flipped(y: Double, primaryHeight: Double) -> Double { primaryHeight - y }
+}
+
+/// One screen in Accessibility coordinates: its full frame and the part below the menu bar and beside the Dock.
+public struct Display: Equatable, Sendable {
+  public let frame: Box
+  public let visible: Box
+
+  public init(frame: Box, visible: Box) {
+    self.frame = frame
+    self.visible = visible
+  }
+}
+
+public enum Displays {
+  /// The display the window mostly sits on, or the nearest one when it sits on none.
+  public static func hosting(_ window: Box, in displays: [Display]) -> Display? {
+    guard let best = displays.max(by: { window.overlap(with: $0.frame) < window.overlap(with: $1.frame) }) else { return nil }
+    if window.overlap(with: best.frame) > 0 { return best }
+    return displays.min { distance(from: window, to: $0.frame) < distance(from: window, to: $1.frame) }
+  }
+
+  /// The display to the right of `display`, wrapping to the leftmost after the last. Equal x orders by y.
+  public static func next(after display: Display, in displays: [Display]) -> Display? {
+    let ordered = displays.sorted { ($0.frame.x, $0.frame.y) < ($1.frame.x, $1.frame.y) }
+    guard ordered.count > 1, let index = ordered.firstIndex(where: { $0.frame == display.frame }) else { return nil }
+    return ordered[(index + 1) % ordered.count]
+  }
+
+  private static func distance(from window: Box, to frame: Box) -> Double {
+    let dx = window.midX - frame.midX, dy = window.midY - frame.midY
+    return dx * dx + dy * dy
+  }
+}

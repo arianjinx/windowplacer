@@ -1,0 +1,98 @@
+import Foundation
+
+/// Decides where a window goes. It remembers the last half shortcut, so pressing it again steps
+/// half, third, two thirds and back, and it forgets that the moment the person does anything else.
+public struct Planner: Sendable {
+  /// How far a window may sit from where the last shortcut put it and still count as untouched.
+  public static let tolerance = 2.0
+
+  private struct Last: Sendable {
+    let action: Action
+    let pid: Int32
+    let frame: Box
+    let index: Int
+  }
+
+  private var last: Last?
+
+  /// With cycling off, a repeated shortcut always gives the first size.
+  public var cycles = true
+
+  public init() {}
+
+  /// The frame `action` gives `window`, or nil when nothing can be done, such as a next display with one display.
+  /// `host` names the display to use when the window is not the thing that decides it, such as a drag to an edge.
+  public mutating func plan(_ action: Action, pid: Int32, window: Box, displays: [Display], host: Display? = nil) -> Box? {
+    guard let host = host ?? Displays.hosting(window, in: displays) else { return nil }
+    switch action {
+    case .center:
+      last = nil
+      return Placement.centered(window, in: host.visible)
+    case .nextDisplay:
+      last = nil
+      guard let other = Displays.next(after: host, in: displays) else { return nil }
+      return Placement.carried(window, from: host.visible, to: other.visible)
+    default:
+      let steps = Placement.steps(action, in: host.visible)
+      let index = nextIndex(action, pid: pid, window: window, steps: steps)
+      let frame = steps[index]
+      last = steps.count > 1 ? Last(action: action, pid: pid, frame: frame, index: index) : nil
+      return frame
+    }
+  }
+
+  /// Replaces the frame the last shortcut aimed at with the one the window really took, so a window that
+  /// snaps to a grid, such as a terminal, still counts as untouched when the shortcut is pressed again.
+  public mutating func settle(_ actual: Box) {
+    guard let current = last else { return }
+    last = Last(action: current.action, pid: current.pid, frame: actual, index: current.index)
+  }
+
+  /// The step after the one this shortcut gave this window, as long as the window has not moved since.
+  /// A first press on a window that already fills the first step goes straight to the second.
+  private func nextIndex(_ action: Action, pid: Int32, window: Box, steps: [Box]) -> Int {
+    guard cycles else { return 0 }
+    if let last, last.action == action, last.pid == pid, last.index < steps.count,
+      window.isClose(to: last.frame, tolerance: Self.tolerance)
+    {
+      return (last.index + 1) % steps.count
+    }
+    if steps.count > 1, window.isClose(to: steps[0], tolerance: Self.tolerance) { return 1 }
+    return 0
+  }
+}
+
+/// Where a window dragged to the edge of a display snaps to.
+public enum Edges {
+  /// How close to the edge of a display the pointer counts as at the edge.
+  public static let edge = 4.0
+  /// How far along an edge a corner reaches.
+  public static let corner = 64.0
+
+  /// The action for a pointer at `(x, y)` in Accessibility coordinates, and the display it is on.
+  /// Left and right edges give halves, the top edge maximizes, and each corner gives a quarter.
+  /// The bottom edge between its corners gives nothing, as macOS's own edge tiling does.
+  public static func zone(x: Double, y: Double, in displays: [Display]) -> (action: Action, display: Display)? {
+    guard let display = displays.first(where: { $0.frame.contains(x: x, y: y) })
+      ?? displays.first(where: { $0.frame.contains(x: x - 1, y: y - 1) })
+    else { return nil }
+    let f = display.frame
+    let onLeft = x <= f.x + edge, onRight = x >= f.maxX - edge
+    let onTop = y <= f.y + edge, onBottom = y >= f.maxY - edge
+    let nearLeft = x < f.x + corner, nearRight = x > f.maxX - corner
+    let nearTop = y < f.y + corner, nearBottom = y > f.maxY - corner
+    let action: Action?
+    if onLeft {
+      action = nearTop ? .topLeft : nearBottom ? .bottomLeft : .leftHalf
+    } else if onRight {
+      action = nearTop ? .topRight : nearBottom ? .bottomRight : .rightHalf
+    } else if onTop {
+      action = nearLeft ? .topLeft : nearRight ? .topRight : .maximize
+    } else if onBottom {
+      action = nearLeft ? .bottomLeft : nearRight ? .bottomRight : nil
+    } else {
+      action = nil
+    }
+    return action.map { ($0, display) }
+  }
+}
