@@ -6,13 +6,13 @@ WindowPlacer climbs a ladder with pstack's poteto-mode Hillclimb. Each rung has 
 |---|---|---|---|---|---|
 | R0 | Gate | All three | `scripts/verify.sh` passes: tests, a release build, and no secret, home path or agent in a commit | yes | yes |
 | R1 | Rules | Never wrong | rules of the placement model held by a seeded property test in the `Properties` suite, of the 5 below | 5/5 | 5/5 |
-| R2 | Package | Never wrong | checks the packaged `dist/WindowPlacer.app` passes: it builds, its signature verifies, bundle id `me.arianpradana.windowplacer`, no Dock icon, version from `package.json`, the minimum macOS that `apps/app/Package.swift` targets | not measured | 6/6 |
-| R3 | Start | Never slow | `--bench`: milliseconds from launch to ready (`-readyFile` written), median of the runs, lower is better | not measured | under 100 ms |
-| R4 | Floor | Never slow | `--bench`: physical footprint in MB and idle CPU in ms a second, both with drag snapping on, lower is better | not measured | under 20 MB and 0% CPU |
+| R2 | Package | Never wrong | checks the packaged `dist/WindowPlacer.app` passes: it builds, its signature verifies, bundle id `me.arianpradana.windowplacer`, no Dock icon, version from `package.json`, the minimum macOS that `apps/app/Package.swift` targets | 6/6 | 6/6 |
+| R3 | Start | Never slow | `--bench`: milliseconds from launch to ready (`-readyFile` written), median of the runs, lower is better | 113 ms | under 100 ms |
+| R4 | Floor | Never slow | `--bench`: physical footprint in MB and idle CPU in ms a second, both with drag snapping on, lower is better | 12.0 MB, 0.12 ms/s | under 20 MB and 0% CPU |
 | R5 | Beat the original | Never slow | `--bench` with the original's executable beside it: footprint and idle CPU, both no higher than the original's, on the same Mac in the same run | not measured | at or below the original on both |
 | R6 | Taste | A person | the owner signs off on the menu, the settings window, the default shortcuts and how snapping feels | manual | the owner's yes |
 
-R1 passes on Linux with Swift 6.3, so its baseline is measured. Every other rung needs the Mac, and the first Mac pass fills the Baseline column once, with its commit and date under the table. R4's 0% CPU means under 1 ms of CPU time a second, which is what `scripts/score` checks, not a figure from Activity Monitor.
+R1 passes on Linux with Swift 6.3, so its baseline is measured. Every other rung needs the Mac. The Baseline column came from the first Mac pass, on 17 December 2026 at commit `a219974` on an Apple M4 with macOS 27.2 (median of 5 runs, 20 s idle, installed copy quit, other menu bar apps running), and is never overwritten. R3 starts above its frontier: 113 ms against under 100 ms. R5 stays not measured until `ORIGINAL_APP` names the original's executable. R4's 0% CPU means under 1 ms of CPU time a second, which is what `scripts/score` checks, not a figure from Activity Monitor.
 
 Every rung serves one of three laws: the code is never wrong, never leaks, and is never slow. Framework, language, architecture and infrastructure are free choices made for those laws. Change any of them when it moves a rung and no law breaks.
 
