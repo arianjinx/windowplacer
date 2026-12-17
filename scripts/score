@@ -4,7 +4,7 @@
 #   --no-gate  skip scripts/verify.sh; R0 prints "skipped"
 #   --bench    also run scripts/bench for R3 to R5 (about 2 minutes at the defaults; SCORE_RUNS, SCORE_IDLE)
 #   --all      list every failing case of R1 and R2 under "fails", not only first_fail
-# R5 compares with Original when ORIGINAL (a path to its executable) is set or /Applications/Original.app exists.
+# R5 compares with the original when ORIGINAL_APP (a path to the executable of the app it replaces) is set.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -54,8 +54,7 @@ r2_total=6 r2_pass=$((6 - ${#r2_fails[@]}))
 
 r3=null r4=null r5=null
 if [ $bench = 1 ]; then
-  original=${ORIGINAL:-}
-  [ -n "$original" ] || [ ! -x /Applications/Original.app/Contents/MacOS/Original ] || original=/Applications/Original.app/Contents/MacOS/Original
+  original=${ORIGINAL_APP:-}
   scripts/bench "${SCORE_RUNS:-5}" "${SCORE_IDLE:-20}" ${original:+"$original"} >"$tmp/bench" 2>&1
   metric() { awk -v app="$1" -v key="$2" '$1 == app { found = 1; next } found && NF { for (i = 1; i <= NF; i++) { split($i, kv, "="); if (kv[1] ~ "^" key) { print kv[2]; exit } } }' "$tmp/bench"; }
   idle_s=${SCORE_IDLE:-20}
@@ -68,10 +67,11 @@ if [ $bench = 1 ]; then
   r4=$(jq -cn --arg mb "$footprint" --arg cpu "$cpu" '{name: "Floor", footprint_mb: ($mb | tonumber), idle_cpu_ms_per_s: ($cpu | tonumber), frontier: "under 20 MB and under 1 ms of CPU a second (0%)", first_fail: (if ($mb | tonumber) >= 20 then "footprint \($mb) MB, the floor is under 20 MB" elif ($cpu | tonumber) >= 1 then "idle CPU is \($cpu) ms a second, the floor is 0%" else null end)}')
 
   if [ -n "$original" ]; then
-    their_mb=$(metric Original footprint_mb) their_cpu=$(cpu_per_s Original)
-    r5=$(jq -cn --arg mb "$footprint" --arg cpu "$cpu" --arg tmb "$their_mb" --arg tcpu "$their_cpu" '{name: "Beat Original", windowplacer: {footprint_mb: ($mb | tonumber), idle_cpu_ms_per_s: ($cpu | tonumber)}, original: {footprint_mb: ($tmb | tonumber), idle_cpu_ms_per_s: ($tcpu | tonumber)}, first_fail: (if ($mb | tonumber) > ($tmb | tonumber) then "footprint \($mb) MB is above Original'"'"'s \($tmb) MB" elif ($cpu | tonumber) > ($tcpu | tonumber) then "idle CPU \($cpu) ms a second is above Original'"'"'s \($tcpu)" else null end)}')
+    original_name=$(basename "$original")
+    their_mb=$(metric "$original_name" footprint_mb) their_cpu=$(cpu_per_s "$original_name")
+    r5=$(jq -cn --arg mb "$footprint" --arg cpu "$cpu" --arg tmb "$their_mb" --arg tcpu "$their_cpu" '{name: "Beat the original", windowplacer: {footprint_mb: ($mb | tonumber), idle_cpu_ms_per_s: ($cpu | tonumber)}, original: {footprint_mb: ($tmb | tonumber), idle_cpu_ms_per_s: ($tcpu | tonumber)}, first_fail: (if ($mb | tonumber) > ($tmb | tonumber) then "footprint \($mb) MB is above the original'"'"'s \($tmb) MB" elif ($cpu | tonumber) > ($tcpu | tonumber) then "idle CPU \($cpu) ms a second is above the original'"'"'s \($tcpu)" else null end)}')
   else
-    r5=$(jq -cn '{name: "Beat Original", score: "not measured", first_fail: "install Original, or set ORIGINAL to its executable"}')
+    r5=$(jq -cn '{name: "Beat the original", score: "not measured", first_fail: "set ORIGINAL_APP to the executable of the app it replaces"}')
   fi
 fi
 
@@ -87,5 +87,5 @@ jq -cn \
   {commit: $commit, machine: $machine, R0: {name: "Gate", score: $r0}, R1: rung("Rules"; $r1p; $r1t; $r1f), R2: rung("Package"; $r2p; $r2t; $r2f),
    R3: ($r3 // {name: "Start", score: "not measured", first_fail: "run scripts/score --bench"}),
    R4: ($r4 // {name: "Floor", score: "not measured", first_fail: "run scripts/score --bench"}),
-   R5: ($r5 // {name: "Beat Original", score: "not measured", first_fail: "run scripts/score --bench"}),
+   R5: ($r5 // {name: "Beat the original", score: "not measured", first_fail: "run scripts/score --bench"}),
    R6: {name: "Taste", score: "manual", first_fail: "the owner has not signed off"}}'

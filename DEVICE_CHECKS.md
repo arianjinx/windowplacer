@@ -32,7 +32,7 @@ Commit `apps/app/assets/Assets.car` and `AppIcon.icns` that `scripts/icon.sh` wr
 - Settings: record a new shortcut, clear one, record one macOS or another app holds and read the warning, then Reset to Defaults…. The window fits 16 shortcut rows on the smallest display in use.
 - Drag snapping off: `sample $(pgrep WindowPlacer) 3` shows no AXObserver activity. On: dragging a window to each edge and corner shows the preview and snaps on release, and releasing elsewhere does nothing. With macOS edge tiling on, the Settings sheet offers to turn it off, and Turn Off stops macOS tiling at the same edges.
 - The menu bar icon (a window, left half filled), the menu with the key equivalents printed beside each action, and the app icon in the DMG look right in light and dark.
-- Compare with Original on the same Mac: time from shortcut press to the window settled, on a slow app and a fast one, and footprint and idle CPU through `scripts/score --bench`.
+- Compare with the original on the same Mac: time from shortcut press to the window settled, on a slow app and a fast one, and footprint and idle CPU through `scripts/score --bench`.
 
 ## Release
 

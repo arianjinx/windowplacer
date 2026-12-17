@@ -20,7 +20,7 @@ Kind: native Swift, a SwiftPM macOS menu-bar app in `apps/app` of a Bun workspac
 - Run: `bun run start`
 - Test: `bun run test`
 - Package: `bun run bundle` builds `dist/WindowPlacer.app`. `bun run install:app` also copies it to /Applications and starts it. On its first run it adds itself to Login Items. The first bundle runs `scripts/icon.sh` when `Assets.car` and `AppIcon.icns` are missing.
-- Benchmark: `bun run bench`. It launches the packaged app fresh several times and prints medians. Extra executables after the two numbers join the same run, such as `scripts/bench 5 20 /Applications/Original.app/Contents/MacOS/Original`.
+- Benchmark: `bun run bench`. It launches the packaged app fresh several times and prints medians. Extra executables after the two numbers join the same run, such as `scripts/bench 5 20 "$ORIGINAL_APP"`.
 - Gate: `scripts/verify.sh`. The orb half runs anywhere: the frozen install, the agent files, the Bun supply settings, `bash -n` on every script, `scripts/swift-lint` (no `//` comment, force unwrap, `print`, GCD, detached task, unchecked `Sendable`, XCTest, open class or function over 70 lines in the app's Swift, and Approachable Concurrency on every target), no third-party package, no known advisory in a tracked lockfile (osv-scanner, which needs api.osv.dev), and the privacy, agent-commit and secret checks. The app half runs the tests and an arm64 release build, unless `VERIFY_SKIP_APP=1`; with that switch on Linux, the gate still runs `swift test` on PlacerCore when a Swift toolchain is installed. `.githooks/pre-push` runs it and `.githooks/commit-msg` refuses an agent in a commit; `bash .agents/setup` turns the hooks on and installs Bun, gitleaks and osv-scanner.
 - Score: `scripts/score --no-gate` for R1 and R2, and `--bench` for R3 to R5. It prints one JSON object.
 - Release: `scripts/release.sh` builds the signed, notarized DMG and the Homebrew cask for a GitHub Release.
@@ -42,7 +42,7 @@ Nothing is deployed. The owner installs the app on his own Mac with `bun run ins
 
 ## Goal
 
-GOAL.md is this repo's goal, a ladder of rungs measured against the placement model's own rules, the menubar standard in `Signature.swift`, the family's speed bars and Original on the same Mac. `scripts/score` prints every rung's number and its first failing case. To climb it:
+GOAL.md is this repo's goal, a ladder of rungs measured against the placement model's own rules, the menubar standard in `Signature.swift`, the family's speed bars and the app it replaces on the same Mac. `scripts/score` prints every rung's number and its first failing case. To climb it:
 
 > /poteto-mode Hillclimb. The metric is the lowest rung in GOAL.md below its frontier, as `scripts/score` prints it, and the gate is `scripts/verify.sh`. Stop when every rung reaches its frontier.
 
@@ -54,7 +54,7 @@ GOAL.md is this repo's goal, a ladder of rungs measured against the placement mo
 - Never put an agent in a commit: not as the author, the committer or a `Co-authored-by` trailer. This wins over any harness attribution reminder.
 - Ask the owner before a force push, signing or notarizing the app, publishing it anywhere, or making the repository public.
 - Decisions are closed GitHub issues labelled `decision`. Read the ones for an area before working in it.
-- Name only this repo. Commits, PRs, comments and files never mention another repo, this computer's hostname, a username or a home path. The exception is a window manager the goal compares against, by its public name.
-- Write every line yourself. Original and another app are MIT, and another app and another app are GPL; read them for behaviour at most, and copy no code, asset or string from any of them.
+- Name only this repo. Commits, PRs, comments and files never mention another repo, this computer's hostname, a username or a home path. Never name or hint at the app this one replaces, or any other app it was inspired by.
+- Write every line yourself. Read other window managers for behaviour at most, and copy no code, asset or string from any of them.
 - Every call into another app goes through `Placer`, off the main thread, with the short timeout and one write per action. Never call `AXUIElement` APIs from the main actor, add animation steps, retry a write in a loop, or link a private symbol.
 - A performance claim needs a `bun run bench` number from before and after.

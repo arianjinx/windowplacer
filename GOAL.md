@@ -9,7 +9,7 @@ WindowPlacer climbs a ladder with pstack's poteto-mode Hillclimb. Each rung has 
 | R2 | Package | Never wrong | checks the packaged `dist/WindowPlacer.app` passes: it builds, its signature verifies, bundle id `me.arianpradana.windowplacer`, no Dock icon, version from `package.json`, the minimum macOS that `apps/app/Package.swift` targets | not measured | 6/6 |
 | R3 | Start | Never slow | `--bench`: milliseconds from launch to ready (`-readyFile` written), median of the runs, lower is better | not measured | under 100 ms |
 | R4 | Floor | Never slow | `--bench`: physical footprint in MB and idle CPU in ms a second, both with drag snapping on, lower is better | not measured | under 20 MB and 0% CPU |
-| R5 | Beat Original | Never slow | `--bench` with Original's executable beside it: footprint and idle CPU, both no higher than Original's, on the same Mac in the same run | not measured | at or below Original on both |
+| R5 | Beat the original | Never slow | `--bench` with the original's executable beside it: footprint and idle CPU, both no higher than the original's, on the same Mac in the same run | not measured | at or below the original on both |
 | R6 | Taste | A person | the owner signs off on the menu, the settings window, the default shortcuts and how snapping feels | manual | the owner's yes |
 
 R1 passes on Linux with Swift 6.3, so its baseline is measured. Every other rung needs the Mac, and the first Mac pass fills the Baseline column once, with its commit and date under the table. R4's 0% CPU means under 1 ms of CPU time a second, which is what `scripts/score` checks, not a figure from Activity Monitor.
@@ -31,10 +31,10 @@ Each rule is one `@Test` in a `@Suite struct Properties` under `apps/app/Tests/P
 ## Measuring
 
 - `scripts/score --no-gate` measures R1 and R2 in a few seconds. `--bench` adds R3 to R5: it launches the app fresh several times and sits idle about 20 s each, so run it on an idle Mac, never beside a build. `--all` lists every failing case, not only the first.
-- R5 compares with Original when `/Applications/Original.app` exists, or `ORIGINAL` names its executable. Quit both installed apps before the run; a second copy skews idle CPU. Original ignores `-readyFile`, so its launch time reads -1 and only footprint and idle CPU count.
-- Time per snap is not scored yet. Measuring it needs Accessibility permission, so the Mac pass checks it by hand against Original, as `DEVICE_CHECKS.md` says. A driver that scores it is the next rung to add.
+- R5 compares with the original, the app WindowPlacer replaces, when `ORIGINAL_APP` names its executable. Quit both installed apps before the run; a second copy skews idle CPU. The original ignores `-readyFile`, so its launch time reads -1 and only footprint and idle CPU count.
+- Time per snap is not scored yet. Measuring it needs Accessibility permission, so the Mac pass checks it by hand against the original, as `DEVICE_CHECKS.md` says. A driver that scores it is the next rung to add.
 - A speed claim needs at least 6 interleaved pairs through `scripts/bench`, each from a fresh `scripts/bundle.sh` of the same commit. One `scripts/score --bench` run is a baseline, not a claim that a change is faster.
-- Where to look: for R1, the rule above and `apps/app/Sources/PlacerCore/`. For R2, `scripts/bundle.sh`. For R3 and R4, what runs before `Store.signalReady()` in `main.swift`, and anything that wakes at idle. For R5, whatever Original measures lower.
+- Where to look: for R1, the rule above and `apps/app/Sources/PlacerCore/`. For R2, `scripts/bundle.sh`. For R3 and R4, what runs before `Store.signalReady()` in `main.swift`, and anything that wakes at idle. For R5, whatever the original measures lower.
 - An R1 test must fail first: break the rule on purpose, watch the test fail, then restore the code. A test that restates the code does not count.
 - Never edit `scripts/score` to raise a number.
 
@@ -54,12 +54,12 @@ Every intended difference from a rule here goes in `docs/DEVIATIONS.md`, with th
 - A notarized build for other Macs. It needs a Developer ID, which is the owner's call.
 - Signing, uploading or publishing the app anywhere, and making the repository public.
 - Changing `Signature.swift` or `Glyphs.swift` on its own, without the other menubar apps.
-- Copying any code, asset or string from another window manager. Original and another app are MIT and still copied from nowhere; another app and another app are GPL and are behaviour reference only.
+- Copying any code, asset or string from another window manager. Other window managers are behaviour reference only, whatever their license.
 
 ## Direction for the maker's menu bar apps
 
 This app is one of the maker's menu bar apps, which share a signature, a brand and a Swift guideline. The owner set their direction on 17 December 2026:
 
-- The apps rebuild third-party Mac apps he installs. WindowPlacer replaces Original and another app.
+- The apps rebuild third-party Mac apps he installs.
 - Every app aims at two speed bars: it beats the app it replaces, side by side on the same Mac, and it starts in under 100 ms and idles under 20 MB with 0% CPU. A benchmark run stays quick.
 - Every app ships free, signed and notarized, on GitHub Releases.
