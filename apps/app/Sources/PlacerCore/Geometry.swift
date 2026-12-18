@@ -68,6 +68,20 @@ public struct Display: Equatable, Sendable {
   }
 }
 
+extension Display {
+  /// How wide a strip Stage Manager's recent apps take beside the windows, in points.
+  public static let stageStrip = 180.0
+
+  /// The display with a strip of `width` points left out of its visible area, on the right when `onRight` and
+  /// otherwise on the left, so a placed window leaves Stage Manager's recent apps in view. A display too narrow
+  /// to give the strip up keeps its whole area.
+  public func reserving(strip width: Double, onRight: Bool) -> Display {
+    guard width > 0, visible.width > 2 * width else { return self }
+    let x = onRight ? visible.x : visible.x + width
+    return Display(frame: frame, visible: Box(x: x, y: visible.y, width: visible.width - width, height: visible.height))
+  }
+}
+
 public enum Displays {
   /// The display the window mostly sits on, or the nearest one when it sits on none.
   public static func hosting(_ window: Box, in displays: [Display]) -> Display? {

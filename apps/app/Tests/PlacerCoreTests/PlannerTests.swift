@@ -122,6 +122,19 @@ let loose = Box(x: 100, y: 100, width: 500, height: 400)
   #expect(planner.gap == Planner.maxGap)
 }
 
+@Test func `with Stage Manager's strip showing a placed window leaves it clear`() throws {
+  var planner = Planner()
+  let staged = laptop.reserving(strip: Display.stageStrip, onRight: false)
+  let full = try place(&planner, .maximize, pid: 7, window: loose, displays: [staged])
+  #expect(full == Box(x: 180, y: 25, width: 1260, height: 875))
+  let left = try place(&planner, .leftHalf, pid: 7, window: loose, displays: [staged])
+  #expect(left.x == 180 && left.width == 630)
+  let docked = laptop.reserving(strip: Display.stageStrip, onRight: true)
+  #expect(try place(&planner, .rightHalf, pid: 8, window: loose, displays: [docked]).maxX == 1260)
+  let narrow = Display(frame: Box(x: 0, y: 0, width: 300, height: 600), visible: Box(x: 0, y: 0, width: 300, height: 600))
+  #expect(narrow.reserving(strip: Display.stageStrip, onRight: false) == narrow)
+}
+
 @Test func `restore and full screen are the placer's to answer`() {
   var planner = Planner()
   #expect(planner.plan(.restore, pid: 7, window: loose, displays: [laptop]) == nil)

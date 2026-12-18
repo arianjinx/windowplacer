@@ -34,6 +34,8 @@ More Placements, in the menu and in Settings, adds fourths, sixths, maximize wid
 
 If your hands already know ⌘⌥ with the arrows for halves, pick it under Halves on arrows in Settings. It is not the default because most browsers and code editors use ⌘⌥← and ⌘⌥→ to switch tabs, and WindowPlacer would take those keys from every app.
 
+With Stage Manager on and its recent apps showing, every placement leaves the strip of recent apps in view, on the left or, with the Dock on the left, on the right.
+
 Gap between windows, in Settings, leaves that many points between placed windows and around the screen's edge.
 
 Change any shortcut in Settings, from the menu bar icon. The recorder refuses a shortcut that macOS, a standard menu command or another app already uses, and says which.

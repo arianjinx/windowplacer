@@ -32,6 +32,7 @@ Commit `apps/app/assets/Assets.car` and `AppIcon.icns` that `scripts/icon.sh` wr
 - A hung app, such as one paused with `kill -STOP <pid>`, makes one shortcut beep after about a tenth of a second and leaves WindowPlacer responsive.
 - ⌃⌥⌫ after two placements puts the window back where it was before the first. Moving it by hand and placing it again restores to the hand-placed spot.
 - Every action under More Placements does what its title says. Full screen toggles in and out.
+- Stage Manager on with recent apps shown: Maximize and Left half leave the whole recent-apps strip visible; with the Dock on the left the strip is on the right and Right half leaves it clear. With recent apps hidden, or Stage Manager off, Maximize fills the screen again at the next shortcut.
 - Gap 10 in Settings: left and right halves sit 10 points apart and 10 from each screen edge; gap 0 gives the old frames.
 - Halves on arrows set to ⌥⌘: ⌘⌥← places the left half in Finder, the four ⌃⌥ arrows no longer do, the menu prints the new keys, and a half recorded by hand keeps its shortcut.
 - Settings: record a new shortcut, clear one, record one macOS or another app holds and read the warning, then Reset to Defaults…. The window fits 16 shortcut rows on the smallest display in use.
