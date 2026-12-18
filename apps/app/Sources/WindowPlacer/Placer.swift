@@ -10,10 +10,16 @@ actor Placer {
   private nonisolated static let timeout: Float = 0.1
 
   private var planner = Planner()
+  private var restore = Restore<AXUIElement>()
 
-  init(cycles: Bool) { planner.cycles = cycles }
+  init(cycles: Bool, gap: Double) {
+    planner.cycles = cycles
+    planner.gap = gap
+  }
 
   func setCycles(_ on: Bool) { planner.cycles = on }
+
+  func setGap(_ points: Double) { planner.gap = points }
 
   /// Places the focused window of `pid`, or says why it could not, such as no window, a full-screen window,
   /// an app that did not answer in time, an app macOS does not let WindowPlacer control, or one display only.
@@ -27,12 +33,30 @@ actor Placer {
     }
     let window = unsafeDowncast(value, to: AXUIElement.self)
     AXUIElementSetMessagingTimeout(window, Self.timeout)
-    guard let current = read(window), !current.fullScreen,
-      let target = planner.plan(action, pid: pid, window: current.box, displays: displays, host: host),
-      write(target, from: current.box, to: window)
+    guard let current = read(window) else { return .nothing }
+    if action == .fullScreen {
+      let set = AXUIElementSetAttributeValue(window, "AXFullScreen" as CFString, !current.fullScreen as CFBoolean)
+      return set == .success ? nil : .nothing
+    }
+    guard !current.fullScreen, let target = target(action, pid: pid, window: window, current: current.box,
+      displays: displays, host: host), write(target, from: current.box, to: window)
     else { return .nothing }
-    if let actual = read(window), actual.box != current.box { planner.settle(actual.box) }
+    let actual = read(window)?.box ?? target
+    if actual != current.box { planner.settle(actual) }
+    if action != .restore { restore.placed(window, from: current.box, to: actual) }
     return nil
+  }
+
+  /// Where `action` puts the window: the planner's frame, or for Restore the frame from before WindowPlacer
+  /// first moved it.
+  private func target(
+    _ action: Action, pid: pid_t, window: AXUIElement, current: Box, displays: [Display], host: Display?
+  ) -> Box? {
+    guard action == .restore else {
+      return planner.plan(action, pid: pid, window: current, displays: displays, host: host)
+    }
+    _ = planner.plan(action, pid: pid, window: current, displays: displays, host: host)
+    return restore.take(window)
   }
 
   /// The window's frame and whether it is full screen, from one Accessibility call.

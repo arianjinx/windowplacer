@@ -29,6 +29,15 @@ final class StatusMenu: NSObject, NSMenuDelegate {
       if index > 0 { menu.addItem(.separator()) }
       for action in group { menu.addItem(place(action, key: keys[action])) }
     }
+    let more = NSMenu()
+    for (index, group) in Action.more.enumerated() {
+      if index > 0 { more.addItem(.separator()) }
+      for action in group { more.addItem(place(action, key: keys[action])) }
+    }
+    let moreItem = NSMenuItem(title: localized("More Placements"), action: nil, keyEquivalent: "")
+    moreItem.submenu = more
+    menu.addItem(.separator())
+    menu.addItem(moreItem)
     let settings = entry(localized("Settings…"), #selector(openSettings))
     settings.keyEquivalent = ","
     Signature.shared.menuFooter(settings: settings).forEach(menu.addItem)
@@ -69,7 +78,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     if key.modifiers & Modifier.command != 0 { modifiers.insert(.command) }
     let special: [UInt32: Int] = [
       123: NSLeftArrowFunctionKey, 124: NSRightArrowFunctionKey, 125: NSDownArrowFunctionKey,
-      126: NSUpArrowFunctionKey, 36: 0x0D,
+      126: NSUpArrowFunctionKey, 36: 0x0D, 51: 0x08,
     ]
     if let code = special[key.keyCode], let scalar = UnicodeScalar(UInt32(code)) {
       return (String(Character(scalar)), modifiers)

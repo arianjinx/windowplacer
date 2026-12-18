@@ -8,6 +8,8 @@ enum Store {
   private enum Key {
     static let cycles = "cycles"
     static let dragSnap = "dragSnap"
+    static let gap = "gap"
+    static let arrows = "arrows"
     static let readyFile = "readyFile"
     static func hotkey(_ action: Action) -> String { "hotkey.\(action.rawValue)" }
   }
@@ -24,12 +26,25 @@ enum Store {
     set { defaults.set(newValue, forKey: Key.dragSnap) }
   }
 
-  /// A missing key means the default shortcut; empty data means the person cleared it.
+  /// Points between placed windows and from the screen's edges. 0 unless the person set one.
+  static var gap: Double {
+    get { min(max(defaults.double(forKey: Key.gap).rounded(), 0), Planner.maxGap) }
+    set { defaults.set(newValue, forKey: Key.gap) }
+  }
+
+  /// The modifiers the arrow keys use for halves, such as `-arrows commandOption`.
+  static var arrows: ArrowSet {
+    get { defaults.string(forKey: Key.arrows).flatMap(ArrowSet.init(rawValue:)) ?? .controlOption }
+    set { defaults.set(newValue.rawValue, forKey: Key.arrows) }
+  }
+
+  /// A missing key means the default shortcut for the arrow set; empty data means the person cleared it.
   static func hotkeys() -> [Action: Hotkey] {
     var keys: [Action: Hotkey] = [:]
+    let starting = Hotkey.defaults(for: arrows)
     for action in Action.allCases {
       guard let data = defaults.data(forKey: Key.hotkey(action)) else {
-        keys[action] = Hotkey.defaults[action]
+        keys[action] = starting[action]
         continue
       }
       keys[action] = try? JSONDecoder().decode(Hotkey.self, from: data)

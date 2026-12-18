@@ -28,6 +28,9 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   private let cycles = NSButton(checkboxWithTitle: localized("Cycle sizes on repeat"), target: nil, action: nil)
   private let dragSnap = NSButton(
     checkboxWithTitle: localized("Snap windows dragged to a screen edge"), target: nil, action: nil)
+  private let arrows = NSPopUpButton()
+  private let gap = NSTextField()
+  private let gapStepper = NSStepper()
 
   init(controller: Controller) {
     self.controller = controller
@@ -47,12 +50,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     warning.preferredMaxLayoutWidth = Self.contentWidth
     warning.isHidden = true
 
-    let grid = NSGridView()
-    for action in Action.groups.joined() { grid.addRow(with: recorderRow(for: action)) }
-    grid.column(at: 0).xPlacement = .trailing
-    grid.rowAlignment = .firstBaseline
-    grid.rowSpacing = 8
-    grid.columnSpacing = 8
+    let grid = shortcutGrid()
 
     let separator = NSBox()
     separator.boxType = .separator
@@ -60,13 +58,14 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     let content = NSStackView(views: [
       cycles, hint(localized("Press a half shortcut again to step half, third and two thirds.")),
       dragSnap, hint(localized("Drag a window to an edge or corner to snap it. Needs Accessibility access.")),
-      grid, warning, separator, reset, Signature.shared.creditButton(),
+      optionsGrid(), grid, warning, separator, reset, Signature.shared.creditButton(),
     ])
     content.orientation = .vertical
     content.alignment = .leading
     content.spacing = 8
     content.setCustomSpacing(16, after: content.views[1])
     content.setCustomSpacing(20, after: content.views[3])
+    content.setCustomSpacing(20, after: content.views[4])
     content.setCustomSpacing(20, after: grid)
     content.setCustomSpacing(12, after: separator)
     content.setCustomSpacing(8, after: reset)
@@ -93,6 +92,18 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   func windowDidResignKey(_ notification: Notification) { stopRecording() }
 
   @objc private func cyclesChanged(_ sender: NSButton) { controller.setCycles(sender.state == .on) }
+
+  @objc private func arrowsChanged(_ sender: NSPopUpButton) {
+    stopRecording()
+    controller.setArrows(ArrowSet.allCases[max(sender.indexOfSelectedItem, 0)])
+    refreshLabels()
+  }
+
+  @objc private func gapChanged(_ sender: NSControl) {
+    controller.setGap(sender.doubleValue)
+    gap.doubleValue = Store.gap
+    gapStepper.doubleValue = Store.gap
+  }
 
   @objc private func dragSnapChanged(_ sender: NSButton) {
     let on = sender.state == .on
@@ -194,6 +205,9 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   private func refreshControls() {
     cycles.state = Store.cycles ? .on : .off
     dragSnap.state = Store.dragSnap ? .on : .off
+    arrows.selectItem(at: ArrowSet.allCases.firstIndex(of: Store.arrows) ?? 0)
+    gap.doubleValue = Store.gap
+    gapStepper.doubleValue = Store.gap
     refreshLabels()
   }
 
@@ -234,6 +248,68 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     var frame = window.frameRect(forContentRect: NSRect(origin: .zero, size: size))
     frame.origin = NSPoint(x: window.frame.minX, y: window.frame.maxY - frame.height)
     window.setFrame(frame, display: true, animate: animate)
+  }
+
+  /// The arrow set and the gap, as label and control rows.
+  private func optionsGrid() -> NSGridView {
+    arrows.addItems(withTitles: ArrowSet.allCases.map(\.title))
+    arrows.target = self
+    arrows.action = #selector(arrowsChanged(_:))
+    gap.formatter = {
+      let number = NumberFormatter()
+      number.minimum = 0
+      number.maximum = NSNumber(value: Planner.maxGap)
+      number.maximumFractionDigits = 0
+      return number
+    }()
+    gap.alignment = .right
+    gap.target = self
+    gap.action = #selector(gapChanged(_:))
+    gap.widthAnchor.constraint(equalToConstant: 44).isActive = true
+    gapStepper.minValue = 0
+    gapStepper.maxValue = Planner.maxGap
+    gapStepper.increment = 2
+    gapStepper.valueWraps = false
+    gapStepper.target = self
+    gapStepper.action = #selector(gapChanged(_:))
+    let arrowsLabel = NSTextField(labelWithString: localized("Halves on arrows:"))
+    let gapLabel = NSTextField(labelWithString: localized("Gap between windows:"))
+    arrows.setAccessibilityTitleUIElement(arrowsLabel)
+    gap.setAccessibilityTitleUIElement(gapLabel)
+    let gapControls = NSStackView(views: [gap, gapStepper, NSTextField(labelWithString: localized("points"))])
+    gapControls.spacing = 4
+    let grid = NSGridView(views: [[arrowsLabel, arrows], [gapLabel, gapControls]])
+    grid.column(at: 0).xPlacement = .trailing
+    grid.rowAlignment = .firstBaseline
+    grid.rowSpacing = 8
+    grid.columnSpacing = 8
+    return grid
+  }
+
+  /// Every action's recorder, the menu's groups first, in a list that scrolls so the window fits a small display.
+  private func shortcutGrid() -> NSScrollView {
+    let grid = NSGridView()
+    for (index, group) in (Action.groups + Action.more).enumerated() {
+      if index > 0 { grid.addRow(with: [NSGridCell.emptyContentView]).height = 4 }
+      for action in group { grid.addRow(with: recorderRow(for: action)) }
+    }
+    grid.column(at: 0).xPlacement = .trailing
+    grid.rowAlignment = .firstBaseline
+    grid.rowSpacing = 8
+    grid.columnSpacing = 8
+    grid.translatesAutoresizingMaskIntoConstraints = false
+    let scroll = NSScrollView()
+    scroll.hasVerticalScroller = true
+    scroll.drawsBackground = false
+    scroll.documentView = grid
+    scroll.translatesAutoresizingMaskIntoConstraints = false
+    NSLayoutConstraint.activate([
+      scroll.widthAnchor.constraint(equalToConstant: Self.contentWidth),
+      scroll.heightAnchor.constraint(equalToConstant: 360),
+      grid.leadingAnchor.constraint(equalTo: scroll.contentView.leadingAnchor),
+      grid.topAnchor.constraint(equalTo: scroll.contentView.topAnchor),
+    ])
+    return scroll
   }
 
   private func recorderRow(for action: Action) -> [NSView] {

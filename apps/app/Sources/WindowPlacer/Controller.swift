@@ -5,7 +5,7 @@ import PlacerCore
 /// At rest it does nothing: Carbon holds the shortcuts, so an idle WindowPlacer has no timer, no event tap and
 /// no standing Accessibility connection.
 final class Controller {
-  private let placer = Placer(cycles: Store.cycles)
+  private let placer = Placer(cycles: Store.cycles, gap: Store.gap)
   private lazy var hotkeys = Hotkeys { [unowned self] in perform($0) }
   private lazy var drag = DragSnap(placer: placer)
   private lazy var settings = SettingsWindow(controller: self)
@@ -69,6 +69,18 @@ final class Controller {
     Task { await placer.setCycles(on) }
   }
 
+  func setGap(_ points: Double) {
+    Store.gap = points
+    let gap = Store.gap
+    Task { await placer.setGap(gap) }
+  }
+
+  /// Switches the arrow set. A half the person recorded by hand keeps its shortcut.
+  func setArrows(_ arrows: ArrowSet) {
+    Store.arrows = arrows
+    registerHotkeys()
+  }
+
   func setDragSnap(_ on: Bool) {
     Store.dragSnap = on
     if on { _ = AX.ensureTrusted() }
@@ -81,8 +93,11 @@ final class Controller {
   func resetToDefaults() {
     ResetToDefaults.run()
     registerHotkeys()
-    let cycles = Store.cycles
-    Task { await placer.setCycles(cycles) }
+    let cycles = Store.cycles, gap = Store.gap
+    Task {
+      await placer.setCycles(cycles)
+      await placer.setGap(gap)
+    }
     drag.setOn(Store.dragSnap)
   }
 

@@ -30,6 +30,10 @@ Commit `apps/app/assets/Assets.car` and `AppIcon.icns` that `scripts/icon.sh` wr
 - A full-screen window beeps and moves nothing.
 - ⌃⌥⌘→ on one display beeps and does nothing. On two displays the window keeps its share of the screen and stays on the target display, and a repeat moves it back.
 - A hung app, such as one paused with `kill -STOP <pid>`, makes one shortcut beep after about a tenth of a second and leaves WindowPlacer responsive.
+- ⌃⌥⌫ after two placements puts the window back where it was before the first. Moving it by hand and placing it again restores to the hand-placed spot.
+- Every action under More Placements does what its title says. Full screen toggles in and out.
+- Gap 10 in Settings: left and right halves sit 10 points apart and 10 from each screen edge; gap 0 gives the old frames.
+- Halves on arrows set to ⌥⌘: ⌘⌥← places the left half in Finder, the four ⌃⌥ arrows no longer do, the menu prints the new keys, and a half recorded by hand keeps its shortcut.
 - Settings: record a new shortcut, clear one, record one macOS or another app holds and read the warning, then Reset to Defaults…. The window fits 16 shortcut rows on the smallest display in use.
 - Drag snapping off: `sample $(pgrep WindowPlacer) 3` shows no AXObserver activity. On: dragging a window to each edge and corner shows the preview and snaps on release, and releasing elsewhere does nothing. Quit an app, open it again, and drag its first window to an edge as soon as it appears: it snaps, without switching away and back. With macOS edge tiling on, the Settings sheet offers to turn it off, and Turn Off stops macOS tiling at the same edges.
 - The menu bar icon (a window, left half filled), the menu with the key equivalents printed beside each action, and the app icon in the DMG look right in light and dark.
