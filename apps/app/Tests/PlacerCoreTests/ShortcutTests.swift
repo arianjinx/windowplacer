@@ -1,13 +1,25 @@
 import Testing
 import PlacerCore
 
-@Test func `every action has a default shortcut and none repeat`() {
-  #expect(Set(Hotkey.defaults.keys) == Set(Action.allCases))
-  #expect(Set(Hotkey.defaults.values.map(\.combo)).count == Action.allCases.count)
+@Test(arguments: ArrowSet.allCases)
+func `every action in the main menu has a default shortcut and none repeat`(arrows: ArrowSet) {
+  let keys = Hotkey.defaults(for: arrows)
+  #expect(Set(Action.groups.joined()).isSubset(of: keys.keys))
+  #expect(Set(keys.values.map(\.combo)).count == keys.count)
 }
 
-@Test func `no default shortcut is one a standard menu or macOS uses`() {
-  for (action, key) in Hotkey.defaults {
+@Test func `the command option set moves only the halves`() throws {
+  let standard = Hotkey.defaults(for: .controlOption), command = Hotkey.defaults(for: .commandOption)
+  #expect(try #require(command[.leftHalf]).label == "⌥⌘←")
+  #expect(try #require(command[.topHalf]).label == "⌥⌘↑")
+  let halves: Set<Action> = [.leftHalf, .rightHalf, .topHalf, .bottomHalf]
+  for (action, key) in standard where !halves.contains(action) { #expect(command[action] == key, "\(action)") }
+  #expect(Hotkey.defaults == standard)
+}
+
+@Test(arguments: ArrowSet.allCases)
+func `no default shortcut is one a standard menu or macOS uses`(arrows: ArrowSet) {
+  for (action, key) in Hotkey.defaults(for: arrows) {
     #expect(standardMenuShortcuts[key.combo] == nil, "\(action)")
     #expect(key.modifiers & (Modifier.control | Modifier.option) != 0, "\(action) needs ⌃ or ⌥")
   }

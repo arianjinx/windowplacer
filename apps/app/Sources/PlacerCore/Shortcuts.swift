@@ -51,21 +51,40 @@ extension Hotkey {
   public var combo: KeyCombo { KeyCombo(keyCode: keyCode, modifiers: modifiers) }
 
   /// The shortcuts a fresh install starts with: ⌃⌥ with arrows for halves, U I J K for quarters,
-  /// D F G for thirds, E and T for two thirds, Return for maximize, C for center, and ⌃⌥⌘→ for the next display.
-  public static let defaults: [Action: Hotkey] = {
+  /// D F G for thirds, E and T for two thirds, Return for maximize, C for center, Delete for restore, and
+  /// ⌃⌥⌘ with → and ← for the next and previous display. The other actions start without a shortcut.
+  public static let defaults: [Action: Hotkey] = defaults(for: .controlOption)
+
+  /// The starting shortcuts for an arrow set. Only the four halves change with it.
+  public static func defaults(for arrows: ArrowSet) -> [Action: Hotkey] {
     let ctrlOpt = Modifier.control | Modifier.option
     let table: [(Action, UInt32, UInt32, String)] = [
-      (.leftHalf, 123, ctrlOpt, "←"), (.rightHalf, 124, ctrlOpt, "→"),
-      (.topHalf, 126, ctrlOpt, "↑"), (.bottomHalf, 125, ctrlOpt, "↓"),
+      (.leftHalf, 123, arrows.modifiers, "←"), (.rightHalf, 124, arrows.modifiers, "→"),
+      (.topHalf, 126, arrows.modifiers, "↑"), (.bottomHalf, 125, arrows.modifiers, "↓"),
       (.topLeft, 32, ctrlOpt, "U"), (.topRight, 34, ctrlOpt, "I"),
       (.bottomLeft, 38, ctrlOpt, "J"), (.bottomRight, 40, ctrlOpt, "K"),
       (.leftThird, 2, ctrlOpt, "D"), (.centerThird, 3, ctrlOpt, "F"), (.rightThird, 5, ctrlOpt, "G"),
       (.leftTwoThirds, 14, ctrlOpt, "E"), (.rightTwoThirds, 17, ctrlOpt, "T"),
-      (.maximize, 36, ctrlOpt, "↩"), (.center, 8, ctrlOpt, "C"),
-      (.nextDisplay, 124, ctrlOpt | Modifier.command, "→"),
+      (.maximize, 36, ctrlOpt, "↩"), (.center, 8, ctrlOpt, "C"), (.restore, 51, ctrlOpt, "⌫"),
+      (.nextDisplay, 124, ctrlOpt | Modifier.command, "→"), (.previousDisplay, 123, ctrlOpt | Modifier.command, "←"),
     ]
     return Dictionary(uniqueKeysWithValues: table.map { ($0.0, Hotkey(keyCode: $0.1, modifiers: $0.2, key: $0.3)) })
-  }()
+  }
+}
+
+/// The modifiers the four arrow keys use for halves. ⌘⌥ arrows switch tabs in most browsers and editors, so
+/// it is a choice a person makes, never the default.
+public enum ArrowSet: String, CaseIterable, Sendable {
+  case controlOption, commandOption
+
+  public var modifiers: UInt32 {
+    switch self {
+    case .controlOption: Modifier.control | Modifier.option
+    case .commandOption: Modifier.command | Modifier.option
+    }
+  }
+
+  public var title: String { Modifier.symbols(modifiers) + " ← → ↑ ↓" }
 }
 
 /// What already holds a shortcut a person tries to record.

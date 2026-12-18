@@ -77,6 +77,57 @@ let loose = Box(x: 100, y: 100, width: 500, height: 400)
   #expect(back == onLaptop)
 }
 
+@Test func `previous display moves left and wraps, undoing next display`() throws {
+  var planner = Planner()
+  let onLaptop = Box(x: 720, y: 25, width: 720, height: 875)
+  let wrapped = try place(&planner, .previousDisplay, pid: 7, window: onLaptop, displays: [external, laptop])
+  #expect(wrapped.x >= 1440)
+  let third = Display(frame: Box(x: -1000, y: 0, width: 1000, height: 800), visible: Box(x: -1000, y: 0, width: 1000, height: 800))
+  let next = try place(&planner, .nextDisplay, pid: 7, window: onLaptop, displays: [external, laptop, third])
+  let back = try place(&planner, .previousDisplay, pid: 7, window: next, displays: [external, laptop, third])
+  #expect(back == onLaptop)
+  let left = try place(&planner, .previousDisplay, pid: 7, window: onLaptop, displays: [external, laptop, third])
+  #expect(left.isInside(third.visible))
+}
+
+@Test func `restore gives the frame from before the first placement of a run`() {
+  var restore = Restore<Int>()
+  restore.placed(1, from: loose, to: screen)
+  restore.placed(1, from: screen, to: Box(x: 0, y: 25, width: 720, height: 875))
+  restore.placed(2, from: Box(x: 5, y: 5, width: 50, height: 50), to: screen)
+  #expect(restore.take(1) == loose)
+  #expect(restore.take(1) == nil)
+  let moved = Box(x: 40, y: 40, width: 300, height: 300)
+  restore.placed(2, from: moved, to: screen)
+  #expect(restore.take(2) == moved)
+}
+
+@Test func `restore forgets the oldest window past its capacity`() {
+  var restore = Restore<Int>()
+  for window in 0...Restore<Int>.capacity { restore.placed(window, from: loose, to: screen) }
+  #expect(restore.take(0) == nil)
+  #expect(restore.take(Restore<Int>.capacity) == loose)
+}
+
+@Test func `a gap pulls every planned frame in from the screen edge`() throws {
+  var planner = Planner()
+  planner.gap = 8
+  let half = try place(&planner, .leftHalf, pid: 7, window: loose, displays: [laptop])
+  #expect(half == Box(x: 8, y: 33, width: 708, height: 859))
+  let full = try place(&planner, .maximize, pid: 7, window: loose, displays: [laptop])
+  #expect(full == Box(x: 8, y: 33, width: 1424, height: 859))
+  let edge = try place(&planner, .moveRight, pid: 7, window: loose, displays: [laptop])
+  #expect(edge.maxX == 1432)
+  planner.gap = 500
+  #expect(planner.gap == Planner.maxGap)
+}
+
+@Test func `restore and full screen are the placer's to answer`() {
+  var planner = Planner()
+  #expect(planner.plan(.restore, pid: 7, window: loose, displays: [laptop]) == nil)
+  #expect(planner.plan(.fullScreen, pid: 7, window: loose, displays: [laptop]) == nil)
+}
+
 @Test func `next display does nothing with one display`() {
   var planner = Planner()
   #expect(planner.plan(.nextDisplay, pid: 7, window: loose, displays: [laptop]) == nil)

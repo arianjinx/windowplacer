@@ -78,3 +78,49 @@ let screen = Box(x: 0, y: 25, width: 1440, height: 875)
   #expect(flipped == Box(x: 12, y: 660, width: 300, height: 200))
   #expect(Space.flipped(flipped, primaryHeight: 900) == box)
 }
+
+@Test func `fourths and sixths tile the area exactly`() {
+  for width in [1001.0, 1440, 2561] {
+    let area = Box(x: 7, y: 25, width: width, height: 875)
+    let fourths = [Action.firstFourth, .secondFourth, .thirdFourth, .lastFourth].map { Placement.steps($0, in: area)[0] }
+    #expect(fourths.first?.x == area.x && fourths.last?.maxX == area.maxX)
+    #expect(zip(fourths, fourths.dropFirst()).allSatisfy { $0.maxX == $1.x })
+    let sixths = [Action.topLeftSixth, .topCenterSixth, .topRightSixth, .bottomLeftSixth, .bottomCenterSixth,
+      .bottomRightSixth].map { Placement.steps($0, in: area)[0] }
+    #expect(sixths.map(\.area).reduce(0, +) == area.area)
+    #expect(sixths[0].maxX == sixths[1].x && sixths[1].maxX == sixths[2].x && sixths[2].maxX == area.maxX)
+    #expect(sixths[0].maxY == sixths[3].y && sixths[3].maxY == area.maxY)
+  }
+}
+
+@Test func `a gap keeps neighbours exactly that far apart and from every edge`() {
+  for gap in [1.0, 7, 10] {
+    let area = Box(x: 0, y: 25, width: 1441, height: 875)
+    let left = Placement.steps(.leftHalf, in: area, gap: gap)[0]
+    let right = Placement.steps(.rightHalf, in: area, gap: gap)[0]
+    #expect(left.x == area.x + gap && right.maxX == area.maxX - gap)
+    #expect(right.x - left.maxX == gap)
+    #expect(left.y == area.y + gap && left.maxY == area.maxY - gap)
+    let thirds = [Action.leftThird, .centerThird, .rightThird].map { Placement.steps($0, in: area, gap: gap)[0] }
+    #expect(thirds[1].x - thirds[0].maxX == gap && thirds[2].x - thirds[1].maxX == gap)
+    let top = Placement.steps(.topLeft, in: area, gap: gap)[0], bottom = Placement.steps(.bottomLeft, in: area, gap: gap)[0]
+    #expect(bottom.y - top.maxY == gap)
+  }
+}
+
+@Test func `edge moves keep the size and stretches keep the other side`() throws {
+  let window = Box(x: 300, y: 200, width: 400, height: 300)
+  #expect(Placement.pinned(.moveLeft, window, in: screen) == Box(x: 0, y: 200, width: 400, height: 300))
+  #expect(Placement.pinned(.moveRight, window, in: screen) == Box(x: 1040, y: 200, width: 400, height: 300))
+  #expect(Placement.pinned(.moveUp, window, in: screen) == Box(x: 300, y: 25, width: 400, height: 300))
+  #expect(Placement.pinned(.moveDown, window, in: screen) == Box(x: 300, y: 600, width: 400, height: 300))
+  #expect(Placement.pinned(.maximizeWidth, window, in: screen) == Box(x: 0, y: 200, width: 1440, height: 300))
+  #expect(Placement.pinned(.maximizeHeight, window, in: screen) == Box(x: 300, y: 25, width: 400, height: 875))
+  #expect(Placement.pinned(.leftHalf, window, in: screen) == nil)
+}
+
+@Test func `a comfortable size is centred and capped`() {
+  #expect(Placement.comfortable(in: screen) == Box(x: 288, y: 134, width: 864, height: 656))
+  let big = Box(x: 0, y: 0, width: 3000, height: 2000)
+  #expect(Placement.comfortable(in: big) == Box(x: 988, y: 616, width: 1024, height: 768))
+}

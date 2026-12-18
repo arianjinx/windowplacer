@@ -41,6 +41,7 @@ extension SplitMix64 {
       let window = rng.box(minSize: 1, maxSize: 4000)
       let action = Action.allCases[Int.random(in: 0..<Action.allCases.count, using: &rng)]
       var planner = Planner()
+      planner.gap = Double(Int.random(in: 0...20, using: &rng))
       guard let frame = planner.plan(action, pid: 1, window: window, displays: displays) else { continue }
       #expect(frame.width > 0 && frame.height > 0)
       #expect(displays.contains { frame.isInside($0.visible) }, "\(action) \(frame)")

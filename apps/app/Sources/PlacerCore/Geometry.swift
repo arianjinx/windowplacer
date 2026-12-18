@@ -35,6 +35,12 @@ public struct Box: Equatable, Sendable {
     x >= outer.x && y >= outer.y && maxX <= outer.maxX && maxY <= outer.maxY
   }
 
+  /// The box pulled in by `amount` on every side, or the box itself when that would leave nothing.
+  public func inset(by amount: Double) -> Box {
+    guard amount > 0, width > 2 * amount + 1, height > 2 * amount + 1 else { return self }
+    return Box(x: x + amount, y: y + amount, width: width - 2 * amount, height: height - 2 * amount)
+  }
+
   public func isClose(to other: Box, tolerance: Double) -> Bool {
     abs(x - other.x) <= tolerance && abs(y - other.y) <= tolerance
       && abs(width - other.width) <= tolerance && abs(height - other.height) <= tolerance
@@ -72,9 +78,18 @@ public enum Displays {
 
   /// The display to the right of `display`, wrapping to the leftmost after the last. Equal x orders by y.
   public static func next(after display: Display, in displays: [Display]) -> Display? {
+    neighbour(of: display, in: displays, step: 1)
+  }
+
+  /// The display to the left of `display`, wrapping to the rightmost before the first.
+  public static func previous(before display: Display, in displays: [Display]) -> Display? {
+    neighbour(of: display, in: displays, step: -1)
+  }
+
+  private static func neighbour(of display: Display, in displays: [Display], step: Int) -> Display? {
     let ordered = displays.sorted { ($0.frame.x, $0.frame.y) < ($1.frame.x, $1.frame.y) }
     guard ordered.count > 1, let index = ordered.firstIndex(where: { $0.frame == display.frame }) else { return nil }
-    return ordered[(index + 1) % ordered.count]
+    return ordered[(index + step + ordered.count) % ordered.count]
   }
 
   private static func distance(from window: Box, to frame: Box) -> Double {

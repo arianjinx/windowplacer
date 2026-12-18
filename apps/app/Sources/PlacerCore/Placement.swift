@@ -9,13 +9,26 @@ public enum Action: String, CaseIterable, Sendable {
   case leftThird, centerThird, rightThird, leftTwoThirds, rightTwoThirds
   case topLeft, topRight, bottomLeft, bottomRight
   case maximize, center, nextDisplay
+  case previousDisplay, restore
+  case firstFourth, secondFourth, thirdFourth, lastFourth
+  case topLeftSixth, topCenterSixth, topRightSixth, bottomLeftSixth, bottomCenterSixth, bottomRightSixth
+  case maximizeWidth, maximizeHeight, comfortable, fullScreen
+  case moveLeft, moveRight, moveUp, moveDown
 
-  /// The order a menu lists the actions in, with a gap between groups.
+  /// The order the menu lists the actions in, with a gap between groups.
   public static let groups: [[Action]] = [
     [.leftHalf, .rightHalf, .topHalf, .bottomHalf],
     [.leftThird, .centerThird, .rightThird, .leftTwoThirds, .rightTwoThirds],
     [.topLeft, .topRight, .bottomLeft, .bottomRight],
-    [.maximize, .center, .nextDisplay],
+    [.maximize, .center, .restore, .nextDisplay, .previousDisplay],
+  ]
+
+  /// The actions the menu keeps in a submenu, in the same grouped order.
+  public static let more: [[Action]] = [
+    [.firstFourth, .secondFourth, .thirdFourth, .lastFourth],
+    [.topLeftSixth, .topCenterSixth, .topRightSixth, .bottomLeftSixth, .bottomCenterSixth, .bottomRightSixth],
+    [.maximizeWidth, .maximizeHeight, .comfortable, .fullScreen],
+    [.moveLeft, .moveRight, .moveUp, .moveDown],
   ]
 
   public var title: String {
@@ -36,6 +49,26 @@ public enum Action: String, CaseIterable, Sendable {
     case .maximize: localized("Maximize")
     case .center: localized("Center")
     case .nextDisplay: localized("Next display")
+    case .previousDisplay: localized("Previous display")
+    case .restore: localized("Restore")
+    case .firstFourth: localized("First fourth")
+    case .secondFourth: localized("Second fourth")
+    case .thirdFourth: localized("Third fourth")
+    case .lastFourth: localized("Last fourth")
+    case .topLeftSixth: localized("Top left sixth")
+    case .topCenterSixth: localized("Top center sixth")
+    case .topRightSixth: localized("Top right sixth")
+    case .bottomLeftSixth: localized("Bottom left sixth")
+    case .bottomCenterSixth: localized("Bottom center sixth")
+    case .bottomRightSixth: localized("Bottom right sixth")
+    case .maximizeWidth: localized("Maximize width")
+    case .maximizeHeight: localized("Maximize height")
+    case .comfortable: localized("Comfortable size")
+    case .fullScreen: localized("Full screen")
+    case .moveLeft: localized("Move to left edge")
+    case .moveRight: localized("Move to right edge")
+    case .moveUp: localized("Move to top edge")
+    case .moveDown: localized("Move to bottom edge")
     }
   }
 }
@@ -48,9 +81,49 @@ public enum WriteOrder: Equatable, Sendable {
 /// Where each action puts a window. Every edge is rounded to a whole point from the same formula, so two
 /// areas that share an edge share it exactly and never leave a gap or an overlap.
 public enum Placement {
-  /// The frames `action` steps through inside `visible`. A half shortcut steps half, third, two thirds;
-  /// every other area action has one frame, and `center` and `nextDisplay` depend on the window and have none.
-  public static func steps(_ action: Action, in visible: Box) -> [Box] {
+  /// The frames `action` steps through inside `visible`, `gap` points apart and from the edges. A half shortcut
+  /// steps half, third, two thirds; every other area action has one frame, and an action that depends on the
+  /// window, such as `center`, has none.
+  public static func steps(_ action: Action, in visible: Box, gap: Double = 0) -> [Box] {
+    areas(action, in: visible).map { gapped($0, in: visible, gap: gap) }
+  }
+
+  /// A frame cut from `visible` pulled in by `gap` where it meets the edge of `visible`, and by half of it where
+  /// it meets a neighbour, so two neighbours always end up exactly `gap` apart.
+  public static func gapped(_ frame: Box, in visible: Box, gap: Double) -> Box {
+    guard gap > 0 else { return frame }
+    let near = gap - (gap / 2).rounded(.down), far = (gap / 2).rounded(.down)
+    let left = frame.x <= visible.x ? gap : near, right = frame.maxX >= visible.maxX ? gap : far
+    let top = frame.y <= visible.y ? gap : near, bottom = frame.maxY >= visible.maxY ? gap : far
+    let inner = Box(
+      x: frame.x + left, y: frame.y + top, width: frame.width - left - right, height: frame.height - top - bottom)
+    return inner.width >= 1 && inner.height >= 1 ? inner : frame
+  }
+
+  /// A comfortable window for reading or writing, in the middle of the area: 60% of its width, up to 1024
+  /// points, and 75% of its height, up to 768 points.
+  public static func comfortable(in area: Box) -> Box {
+    let w = min((area.width * 0.6).rounded(), 1024), h = min((area.height * 0.75).rounded(), 768)
+    return centered(Box(x: area.x, y: area.y, width: w, height: h), in: area)
+  }
+
+  /// The window at its own size, clamped to the area, pushed against one of the area's edges or stretched
+  /// across it. Returns nil for an action that is not about one edge.
+  public static func pinned(_ action: Action, _ window: Box, in area: Box) -> Box? {
+    let w = min(window.width, area.width), h = min(window.height, area.height)
+    let x = min(max(window.x, area.x), area.maxX - w), y = min(max(window.y, area.y), area.maxY - h)
+    switch action {
+    case .moveLeft: return Box(x: area.x, y: y, width: w, height: h)
+    case .moveRight: return Box(x: area.maxX - w, y: y, width: w, height: h)
+    case .moveUp: return Box(x: x, y: area.y, width: w, height: h)
+    case .moveDown: return Box(x: x, y: area.maxY - h, width: w, height: h)
+    case .maximizeWidth: return Box(x: area.x, y: y, width: area.width, height: h)
+    case .maximizeHeight: return Box(x: x, y: area.y, width: w, height: area.height)
+    default: return nil
+    }
+  }
+
+  private static func areas(_ action: Action, in visible: Box) -> [Box] {
     let v = visible
     switch action {
     case .leftHalf: return [columns(0, 1, of: 2, v), columns(0, 1, of: 3, v), columns(0, 2, of: 3, v)]
@@ -62,12 +135,24 @@ public enum Placement {
     case .rightThird: return [columns(2, 3, of: 3, v)]
     case .leftTwoThirds: return [columns(0, 2, of: 3, v)]
     case .rightTwoThirds: return [columns(1, 3, of: 3, v)]
-    case .topLeft: return [quarter(0, 0, v)]
-    case .topRight: return [quarter(1, 0, v)]
-    case .bottomLeft: return [quarter(0, 1, v)]
-    case .bottomRight: return [quarter(1, 1, v)]
+    case .topLeft: return [cell(0, 0, of: 2, by: 2, v)]
+    case .topRight: return [cell(1, 0, of: 2, by: 2, v)]
+    case .bottomLeft: return [cell(0, 1, of: 2, by: 2, v)]
+    case .bottomRight: return [cell(1, 1, of: 2, by: 2, v)]
+    case .firstFourth: return [columns(0, 1, of: 4, v)]
+    case .secondFourth: return [columns(1, 2, of: 4, v)]
+    case .thirdFourth: return [columns(2, 3, of: 4, v)]
+    case .lastFourth: return [columns(3, 4, of: 4, v)]
+    case .topLeftSixth: return [cell(0, 0, of: 3, by: 2, v)]
+    case .topCenterSixth: return [cell(1, 0, of: 3, by: 2, v)]
+    case .topRightSixth: return [cell(2, 0, of: 3, by: 2, v)]
+    case .bottomLeftSixth: return [cell(0, 1, of: 3, by: 2, v)]
+    case .bottomCenterSixth: return [cell(1, 1, of: 3, by: 2, v)]
+    case .bottomRightSixth: return [cell(2, 1, of: 3, by: 2, v)]
     case .maximize: return [v]
-    case .center, .nextDisplay: return []
+    case .center, .nextDisplay, .previousDisplay, .restore, .maximizeWidth, .maximizeHeight, .comfortable,
+      .fullScreen, .moveLeft, .moveRight, .moveUp, .moveDown:
+      return []
     }
   }
 
@@ -106,9 +191,9 @@ public enum Placement {
     return Box(x: v.x, y: start, width: v.width, height: length)
   }
 
-  private static func quarter(_ column: Int, _ row: Int, _ v: Box) -> Box {
-    let across = span(v.x, v.width, column, column + 1, of: 2)
-    let down = span(v.y, v.height, row, row + 1, of: 2)
+  private static func cell(_ column: Int, _ row: Int, of columns: Int, by rows: Int, _ v: Box) -> Box {
+    let across = span(v.x, v.width, column, column + 1, of: columns)
+    let down = span(v.y, v.height, row, row + 1, of: rows)
     return Box(x: across.start, y: down.start, width: across.length, height: down.length)
   }
 
