@@ -14,6 +14,11 @@ final class ClosableWindow: NSWindow {
   }
 }
 
+/// Counts down from the top, so a list pinned to its top starts at its first row and scrolls toward its last.
+final class TopDownClipView: NSClipView {
+  override var isFlipped: Bool { true }
+}
+
 /// Built on first open only, so an app that is never configured never pays for it.
 final class SettingsWindow: NSObject, NSWindowDelegate {
   private static let controlWidth: CGFloat = 170
@@ -299,6 +304,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     grid.columnSpacing = 8
     grid.translatesAutoresizingMaskIntoConstraints = false
     let scroll = NSScrollView()
+    scroll.contentView = TopDownClipView()
     scroll.hasVerticalScroller = true
     scroll.drawsBackground = false
     scroll.documentView = grid
