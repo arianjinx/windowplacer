@@ -1,6 +1,6 @@
 # Checks only a person on a Mac can make
 
-The orb compiles and tests `PlacerCore` only. Everything below needs the AppKit target, a real display and the Accessibility permission.
+The orb compiles and tests `PlacerCore` only. Everything below needs the AppKit target, a real display and WindowPlacer allowed in System Settings › Privacy & Security › Device Control and Data Access (Accessibility on macOS 13 to 26).
 
 ## Build and test
 
@@ -15,11 +15,11 @@ Commit `apps/app/assets/Assets.car` and `AppIcon.icns` that `scripts/icon.sh` wr
 
 ## Permission
 
-1. `bun run install:app`, then press ⌃⌥← in any app. macOS shows the Accessibility prompt. Allow WindowPlacer.
-2. Before the permission, the menu shows "Allow Accessibility to Place Windows…" at the top and a shortcut press beeps. After it, the item is gone.
+1. `bun run install:app`, then press ⌃⌥← in any app. macOS asks for access. Allow WindowPlacer in Device Control and Data Access on macOS 27, or Accessibility on macOS 13 to 26.
+2. Before the permission, the menu shows "Allow WindowPlacer in Device Control and Data Access…" at the top ("Allow WindowPlacer in Accessibility…" on macOS 13 to 26) and a shortcut press beeps. After it, the item is gone.
 3. On macOS 27.3 or later, allow WindowPlacer for one chosen app only. A shortcut in another app beeps, and the menu then shows "Allow Access to Place <App> Windows…" at the top. Note which error the refused call returned: the app expects `kAXErrorAPIDisabled`, and treats `kAXErrorCannotComplete` as a slow app. Check that the item opens the pane that holds the per-app choice, then allow the app: its next shortcut places the window and the item is gone.
-4. A rebuild changes the ad-hoc signature, and macOS then asks again. Remove the old WindowPlacer entry in System Settings › Privacy & Security › Accessibility and add it back.
-5. To bench with drag snapping on, grant Accessibility to the terminal that runs `scripts/bench`, because it launches the binary directly.
+4. A rebuild changes the ad-hoc signature, and macOS then asks again. Remove the old WindowPlacer entry in System Settings › Privacy & Security › Device Control and Data Access (Accessibility on macOS 13 to 26) and add it back.
+5. To bench with drag snapping on, allow the terminal that runs `scripts/bench` in Device Control and Data Access (Accessibility on macOS 13 to 26), because it launches the binary directly.
 
 ## By hand
 
