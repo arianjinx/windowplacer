@@ -1,6 +1,6 @@
 "%@:" = "%@:";
 "Allow Access to Place %@ Windows…" = "Zugriff zum Anordnen der Fenster von „%@“ erlauben …";
-"Allow Accessibility to Place Windows…" = "Bedienungshilfen zum Anordnen von Fenstern erlauben …";
+"Allow WindowPlacer in %@…" = "WindowPlacer in „%@“ erlauben …";
 "Another app already uses this shortcut. Pick another." = "Eine andere App verwendet diesen Kurzbefehl bereits. Wähle einen anderen.";
 "Apps use this shortcut for %@. Pick another." = "Apps verwenden diesen Kurzbefehl für „%@“. Wähle einen anderen.";
 "Bold" = "Fett";
@@ -20,7 +20,7 @@
 "Cut" = "Ausschneiden";
 "Cycle Windows" = "Fenster durchlaufen";
 "Cycle sizes on repeat" = "Größen bei Wiederholung durchschalten";
-"Drag a window to an edge or corner to snap it. Needs Accessibility access." = "Ziehe ein Fenster an einen Rand oder in eine Ecke, um es einzurasten. Erfordert Zugriff auf Bedienungshilfen.";
+"Drag a window to an edge or corner to snap it. Needs WindowPlacer allowed in %@." = "Ziehe ein Fenster an einen Rand oder in eine Ecke, um es einzurasten. WindowPlacer muss dafür in „%@“ erlaubt sein.";
 "Enter Full Screen" = "Vollbildmodus aktivieren";
 "Find" = "Suchen";
 "Find Next" = "Weitersuchen";
@@ -93,3 +93,5 @@
 "macOS already uses this shortcut. Pick another." = "macOS verwendet diesen Kurzbefehl bereits. Wähle einen anderen.";
 "macOS also tiles windows dragged to a screen edge, so both would act. WindowPlacer can turn macOS's edge tiling off for you." = "macOS ordnet Fenster am Bildschirmrand ebenfalls an, sodass beide aktiv würden. WindowPlacer kann die Kantenanordnung von macOS für dich ausschalten.";
 "points" = "Punkte";
+"Accessibility" = "Bedienungshilfen";
+"Device Control and Data Access" = "Gerätesteuerung und Datenzugriff";

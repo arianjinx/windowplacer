@@ -1,6 +1,6 @@
 "%@:" = "%@:";
 "Allow Access to Place %@ Windows…" = "Permitir acceso para colocar ventanas de «%@»…";
-"Allow Accessibility to Place Windows…" = "Permitir Accesibilidad para colocar ventanas…";
+"Allow WindowPlacer in %@…" = "Permitir WindowPlacer en «%@»…";
 "Another app already uses this shortcut. Pick another." = "Otra app ya usa este atajo. Elige otro.";
 "Apps use this shortcut for %@. Pick another." = "Las apps usan este atajo para %@. Elige otro.";
 "Bold" = "Negrita";
@@ -20,7 +20,7 @@
 "Cut" = "Cortar";
 "Cycle Windows" = "Recorrer ventanas";
 "Cycle sizes on repeat" = "Alternar tamaños al repetir";
-"Drag a window to an edge or corner to snap it. Needs Accessibility access." = "Arrastra una ventana a un borde o una esquina para ajustarla. Requiere acceso a Accesibilidad.";
+"Drag a window to an edge or corner to snap it. Needs WindowPlacer allowed in %@." = "Arrastra una ventana a un borde o una esquina para ajustarla. WindowPlacer debe estar permitido en «%@».";
 "Enter Full Screen" = "Entrar en pantalla completa";
 "Find" = "Buscar";
 "Find Next" = "Buscar siguiente";
@@ -93,3 +93,5 @@
 "macOS already uses this shortcut. Pick another." = "macOS ya usa este atajo. Elige otro.";
 "macOS also tiles windows dragged to a screen edge, so both would act. WindowPlacer can turn macOS's edge tiling off for you." = "macOS también organiza las ventanas arrastradas al borde de la pantalla, así que actuarían ambos. WindowPlacer puede desactivar el mosaico de bordes de macOS por ti.";
 "points" = "puntos";
+"Accessibility" = "Accesibilidad";
+"Device Control and Data Access" = "Control de dispositivos y acceso a datos";

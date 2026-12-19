@@ -1,6 +1,6 @@
 "%@:" = "%@：";
 "Allow Access to Place %@ Windows…" = "允许访问以摆放“%@”的窗口…";
-"Allow Accessibility to Place Windows…" = "允许辅助功能以摆放窗口…";
+"Allow WindowPlacer in %@…" = "在“%@”中允许 WindowPlacer…";
 "Another app already uses this shortcut. Pick another." = "另一个 App 已在使用此快捷键。请另选一个。";
 "Apps use this shortcut for %@. Pick another." = "App 将此快捷键用于“%@”。请另选一个。";
 "Bold" = "粗体";
@@ -20,7 +20,7 @@
 "Cut" = "剪切";
 "Cycle Windows" = "循环切换窗口";
 "Cycle sizes on repeat" = "重复按键时循环切换尺寸";
-"Drag a window to an edge or corner to snap it. Needs Accessibility access." = "将窗口拖到边缘或角落即可吸附。需要辅助功能权限。";
+"Drag a window to an edge or corner to snap it. Needs WindowPlacer allowed in %@." = "将窗口拖到边缘或角落即可吸附。需要在“%@”中允许 WindowPlacer。";
 "Enter Full Screen" = "进入全屏幕";
 "Find" = "查找";
 "Find Next" = "查找下一个";
@@ -93,3 +93,5 @@
 "macOS already uses this shortcut. Pick another." = "macOS 已在使用此快捷键。请另选一个。";
 "macOS also tiles windows dragged to a screen edge, so both would act. WindowPlacer can turn macOS's edge tiling off for you." = "macOS 也会平铺拖到屏幕边缘的窗口，两者会同时生效。WindowPlacer 可以为你关闭 macOS 的边缘平铺。";
 "points" = "点";
+"Accessibility" = "辅助功能";
+"Device Control and Data Access" = "设备控制和数据访问";

@@ -1,6 +1,6 @@
 "%@:" = "%@ :";
 "Allow Access to Place %@ Windows…" = "Autoriser l’accès pour placer les fenêtres de « %@ »…";
-"Allow Accessibility to Place Windows…" = "Autoriser l’accessibilité pour placer les fenêtres…";
+"Allow WindowPlacer in %@…" = "Autoriser WindowPlacer dans « %@ »…";
 "Another app already uses this shortcut. Pick another." = "Une autre app utilise déjà ce raccourci. Choisissez-en un autre.";
 "Apps use this shortcut for %@. Pick another." = "Les apps utilisent ce raccourci pour « %@ ». Choisissez-en un autre.";
 "Bold" = "Gras";
@@ -20,7 +20,7 @@
 "Cut" = "Couper";
 "Cycle Windows" = "Parcourir les fenêtres";
 "Cycle sizes on repeat" = "Alterner les tailles à la répétition";
-"Drag a window to an edge or corner to snap it. Needs Accessibility access." = "Faites glisser une fenêtre vers un bord ou un coin pour l’aimanter. Nécessite l’accès à l’accessibilité.";
+"Drag a window to an edge or corner to snap it. Needs WindowPlacer allowed in %@." = "Faites glisser une fenêtre vers un bord ou un coin pour l’aimanter. WindowPlacer doit être autorisé dans « %@ ».";
 "Enter Full Screen" = "Passer en plein écran";
 "Find" = "Rechercher";
 "Find Next" = "Rechercher le suivant";
@@ -93,3 +93,5 @@
 "macOS already uses this shortcut. Pick another." = "macOS utilise déjà ce raccourci. Choisissez-en un autre.";
 "macOS also tiles windows dragged to a screen edge, so both would act. WindowPlacer can turn macOS's edge tiling off for you." = "macOS place aussi les fenêtres glissées au bord de l’écran, les deux agiraient donc. WindowPlacer peut désactiver le placement par bord de macOS pour vous.";
 "points" = "points";
+"Accessibility" = "Accessibilité";
+"Device Control and Data Access" = "Contrôle de l’appareil et accès aux données";

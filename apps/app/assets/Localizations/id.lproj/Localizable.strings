@@ -1,6 +1,6 @@
 "%@:" = "%@:";
 "Allow Access to Place %@ Windows…" = "Izinkan Akses untuk Menata Jendela %@…";
-"Allow Accessibility to Place Windows…" = "Izinkan Aksesibilitas untuk Menata Jendela…";
+"Allow WindowPlacer in %@…" = "Izinkan WindowPlacer di %@…";
 "Another app already uses this shortcut. Pick another." = "Aplikasi lain sudah menggunakan pintasan ini. Pilih yang lain.";
 "Apps use this shortcut for %@. Pick another." = "Aplikasi menggunakan pintasan ini untuk %@. Pilih yang lain.";
 "Bold" = "Tebal";
@@ -20,7 +20,7 @@
 "Cut" = "Potong";
 "Cycle Windows" = "Telusuri Jendela";
 "Cycle sizes on repeat" = "Putar ukuran saat diulang";
-"Drag a window to an edge or corner to snap it. Needs Accessibility access." = "Seret jendela ke tepi atau sudut untuk menempelkannya. Perlu akses Aksesibilitas.";
+"Drag a window to an edge or corner to snap it. Needs WindowPlacer allowed in %@." = "Seret jendela ke tepi atau sudut untuk menempelkannya. WindowPlacer perlu diizinkan di %@.";
 "Enter Full Screen" = "Masuk Layar Penuh";
 "Find" = "Cari";
 "Find Next" = "Cari Berikutnya";
@@ -93,3 +93,5 @@
 "macOS already uses this shortcut. Pick another." = "macOS sudah menggunakan pintasan ini. Pilih yang lain.";
 "macOS also tiles windows dragged to a screen edge, so both would act. WindowPlacer can turn macOS's edge tiling off for you." = "macOS juga menata jendela yang diseret ke tepi layar, jadi keduanya akan bekerja. WindowPlacer dapat mematikan penataan tepi macOS untukmu.";
 "points" = "poin";
+"Accessibility" = "Aksesibilitas";
+"Device Control and Data Access" = "Kontrol Perangkat dan Akses Data";

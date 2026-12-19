@@ -21,7 +21,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     let access =
       AX.isTrusted()
       ? controller.refusedApps.sorted().map { String(format: localized("Allow Access to Place %@ Windows…"), $0) }
-      : [localized("Allow Accessibility to Place Windows…")]
+      : [String(format: localized("Allow WindowPlacer in %@…"), accessibilityListName())]
     for title in access { menu.addItem(entry(title, #selector(openAccess))) }
     if !access.isEmpty { menu.addItem(.separator()) }
     let keys = Store.hotkeys()

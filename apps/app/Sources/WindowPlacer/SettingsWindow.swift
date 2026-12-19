@@ -62,7 +62,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     let reset = NSButton(title: localized("Reset to Defaults…"), target: self, action: #selector(confirmReset))
     let content = NSStackView(views: [
       cycles, hint(localized("Press a half shortcut again to step half, third and two thirds.")),
-      dragSnap, hint(localized("Drag a window to an edge or corner to snap it. Needs Accessibility access.")),
+      dragSnap, hint(String(format: localized("Drag a window to an edge or corner to snap it. Needs WindowPlacer allowed in %@."), accessibilityListName())),
       optionsGrid(), grid, warning, separator, reset, Signature.shared.creditButton(),
     ])
     content.orientation = .vertical
