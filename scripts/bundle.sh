@@ -24,6 +24,21 @@ cp "$bin" "$app/Contents/MacOS/$name"
 dsymutil "$bin" -o "apps/app/.build/$name.dSYM" 2>/dev/null
 strip -S -x -T "$app/Contents/MacOS/$name"
 
+# A stable identity keeps privacy grants, such as Accessibility, across rebuilds; an ad hoc signature changes
+# the code identity on every build. Developer ID comes first, as the release builds use it.
+ids=$(security find-identity -v -p codesigning 2>/dev/null || true)
+identity=$(awk '/Developer ID Application/ { print $2; exit }' <<<"$ids")
+[ -n "$identity" ] || identity=$(awk '/Apple Development/ { print $2; exit }' <<<"$ids")
+# macOS records an ad hoc signed menu bar app by the path of its binary, not its bundle id. A record like
+# that, left by an ad hoc copy that was later deleted, keeps "Allow in the Menu Bar" from reaching the
+# installed app, so an ad hoc build gets its own bundle id and is never installed.
+bundle_id=me.arianpradana.windowplacer
+[ -n "$identity" ] || bundle_id=$bundle_id.adhoc
+if [ -z "$identity" ] && [ "${1:-}" = "--install" ]; then
+  echo "bundle: no Developer ID or Apple Development identity, so the build would be ad hoc; not installing it" >&2
+  exit 1
+fi
+
 cat >"$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -32,7 +47,7 @@ cat >"$app/Contents/Info.plist" <<PLIST
   <key>CFBundleName</key><string>$name</string>
   <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundleDisplayName</key><string>$name</string>
-  <key>CFBundleIdentifier</key><string>me.arianpradana.windowplacer</string>
+  <key>CFBundleIdentifier</key><string>$bundle_id</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleIconName</key><string>AppIcon</string>
   <key>CFBundleExecutable</key><string>$name</string>
@@ -47,13 +62,7 @@ cat >"$app/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-# Ad-hoc signature. Enough for this Mac; another Mac needs a Developer ID and notarization.
 # The hardened runtime stops another process from loading code into the app, such as through DYLD_INSERT_LIBRARIES.
-# A stable identity keeps privacy grants, such as Accessibility or Location, across rebuilds; an ad hoc
-# signature changes the code identity on every build. Developer ID comes first, as the release builds use it.
-ids=$(security find-identity -v -p codesigning 2>/dev/null || true)
-identity=$(awk '/Developer ID Application/ { print $2; exit }' <<<"$ids")
-[ -n "$identity" ] || identity=$(awk '/Apple Development/ { print $2; exit }' <<<"$ids")
 codesign --force --options runtime --timestamp=none --sign "${identity:--}" "$app"
 codesign --verify --strict "$app"
 signature=$(codesign --display --verbose "$app" 2>&1)
