@@ -1,6 +1,6 @@
 # windowplacer
 
-A macOS menu bar window manager. Rebindable global shortcuts put the focused window in halves, thirds, two thirds, quarters, fourths, sixths, the whole screen, the middle, against an edge, full screen, on the next or previous display, or back where it was. An optional gap separates placed windows, and the arrow keys for halves can use ⌃⌥ (the default) or ⌘⌥. A repeated half shortcut cycles half, third and two thirds. Dragging a window to a screen edge can snap it, as an option. It is one native Swift binary: no runtime beside AppKit and the system frameworks.
+A macOS menu bar window manager. Rebindable global shortcuts put the focused window in halves, thirds, two thirds, quarters, fourths, sixths, the whole screen, the middle, against an edge, full screen, on the next or previous display, or back where it was. An optional gap separates placed windows, and every starting shortcut is built on ⌃⌥ (the default) or ⌘⌥. A repeated half shortcut cycles half, third and two thirds. Dragging a window to a screen edge can snap it, as an option. It is one native Swift binary: no runtime beside AppKit and the system frameworks.
 
 Kind: native Swift, a SwiftPM macOS menu-bar app in `apps/app` of a Bun workspace, because it registers Carbon hotkeys and talks to other apps through the Accessibility API. Early: there is no `LAUNCH.md`, no launch date and no paying user. The repository is private until the owner makes it public.
 

@@ -55,26 +55,42 @@ extension Hotkey {
   /// ⌃⌥⌘ with → and ← for the next and previous display. The other actions start without a shortcut.
   public static let defaults: [Action: Hotkey] = defaults(for: .controlOption)
 
-  /// The starting shortcuts for an arrow set. Only the four halves change with it.
-  public static func defaults(for arrows: ArrowSet) -> [Action: Hotkey] {
-    let ctrlOpt = Modifier.control | Modifier.option
-    let table: [(Action, UInt32, UInt32, String)] = [
-      (.leftHalf, 123, arrows.modifiers, "←"), (.rightHalf, 124, arrows.modifiers, "→"),
-      (.topHalf, 126, arrows.modifiers, "↑"), (.bottomHalf, 125, arrows.modifiers, "↓"),
-      (.topLeft, 32, ctrlOpt, "U"), (.topRight, 34, ctrlOpt, "I"),
-      (.bottomLeft, 38, ctrlOpt, "J"), (.bottomRight, 40, ctrlOpt, "K"),
-      (.leftThird, 2, ctrlOpt, "D"), (.centerThird, 3, ctrlOpt, "F"), (.rightThird, 5, ctrlOpt, "G"),
-      (.leftTwoThirds, 14, ctrlOpt, "E"), (.rightTwoThirds, 17, ctrlOpt, "T"),
-      (.maximize, 36, ctrlOpt, "↩"), (.center, 8, ctrlOpt, "C"), (.restore, 51, ctrlOpt, "⌫"),
-      (.nextDisplay, 124, ctrlOpt | Modifier.command, "→"), (.previousDisplay, 123, ctrlOpt | Modifier.command, "←"),
+  /// The starting shortcuts for a key set. ⌘⌥ keeps the ⌃⌥ keys where ⌘⌥ is free, and moves the ones
+  /// macOS, Finder or browsers already hold under ⌘⌥: the thirds to 1 2 3 (⌘⌥D shows the Dock, ⌘⌥F is
+  /// Find and Replace), the quarters to 4 5 6 7 (⌘⌥U I J open a browser's page source and developer tools),
+  /// right two thirds to R (⌘⌥T toggles Finder's toolbar), center to G (⌘⌥C copies a path in Finder) and
+  /// restore to Z (⌘⌥Delete deletes a file in Finder at once).
+  public static func defaults(for set: KeySet) -> [Action: Hotkey] {
+    let base = set.modifiers
+    let keys: [(Action, UInt32, String)] =
+      switch set {
+      case .controlOption:
+        [
+          (.topLeft, 32, "U"), (.topRight, 34, "I"), (.bottomLeft, 38, "J"), (.bottomRight, 40, "K"),
+          (.leftThird, 2, "D"), (.centerThird, 3, "F"), (.rightThird, 5, "G"),
+          (.leftTwoThirds, 14, "E"), (.rightTwoThirds, 17, "T"), (.center, 8, "C"), (.restore, 51, "⌫"),
+        ]
+      case .commandOption:
+        [
+          (.topLeft, 21, "4"), (.topRight, 23, "5"), (.bottomLeft, 22, "6"), (.bottomRight, 26, "7"),
+          (.leftThird, 18, "1"), (.centerThird, 19, "2"), (.rightThird, 20, "3"),
+          (.leftTwoThirds, 14, "E"), (.rightTwoThirds, 15, "R"), (.center, 5, "G"), (.restore, 6, "Z"),
+        ]
+      }
+    let shared: [(Action, UInt32, UInt32, String)] = [
+      (.leftHalf, 123, base, "←"), (.rightHalf, 124, base, "→"), (.topHalf, 126, base, "↑"), (.bottomHalf, 125, base, "↓"),
+      (.maximize, 36, base, "↩"),
+      (.nextDisplay, 124, base | Modifier.control | Modifier.command, "→"),
+      (.previousDisplay, 123, base | Modifier.control | Modifier.command, "←"),
     ]
+    let table = keys.map { ($0.0, $0.1, base, $0.2) } + shared
     return Dictionary(uniqueKeysWithValues: table.map { ($0.0, Hotkey(keyCode: $0.1, modifiers: $0.2, key: $0.3)) })
   }
 }
 
-/// The modifiers the four arrow keys use for halves. ⌘⌥ arrows switch tabs in most browsers and editors, so
-/// it is a choice a person makes, never the default.
-public enum ArrowSet: String, CaseIterable, Sendable {
+/// The two modifiers every starting shortcut is built on. ⌘⌥ arrows switch tabs in most browsers and editors,
+/// so ⌘⌥ is a choice a person makes, never the default.
+public enum KeySet: String, CaseIterable, Sendable {
   case controlOption, commandOption
 
   public var modifiers: UInt32 {
@@ -84,7 +100,7 @@ public enum ArrowSet: String, CaseIterable, Sendable {
     }
   }
 
-  public var title: String { Modifier.symbols(modifiers) + " ← → ↑ ↓" }
+  public var title: String { Modifier.symbols(modifiers) }
 }
 
 /// What already holds a shortcut a person tries to record.

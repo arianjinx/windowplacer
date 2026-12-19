@@ -33,7 +33,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   private let cycles = NSButton(checkboxWithTitle: localized("Cycle sizes on repeat"), target: nil, action: nil)
   private let dragSnap = NSButton(
     checkboxWithTitle: localized("Snap windows dragged to a screen edge"), target: nil, action: nil)
-  private let arrows = NSPopUpButton()
+  private let keySet = NSPopUpButton()
   private let gap = NSTextField()
   private let gapStepper = NSStepper()
 
@@ -98,9 +98,9 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
   @objc private func cyclesChanged(_ sender: NSButton) { controller.setCycles(sender.state == .on) }
 
-  @objc private func arrowsChanged(_ sender: NSPopUpButton) {
+  @objc private func keySetChanged(_ sender: NSPopUpButton) {
     stopRecording()
-    controller.setArrows(ArrowSet.allCases[max(sender.indexOfSelectedItem, 0)])
+    controller.setKeySet(KeySet.allCases[max(sender.indexOfSelectedItem, 0)])
     refreshLabels()
   }
 
@@ -210,7 +210,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   private func refreshControls() {
     cycles.state = Store.cycles ? .on : .off
     dragSnap.state = Store.dragSnap ? .on : .off
-    arrows.selectItem(at: ArrowSet.allCases.firstIndex(of: Store.arrows) ?? 0)
+    keySet.selectItem(at: KeySet.allCases.firstIndex(of: Store.keySet) ?? 0)
     gap.doubleValue = Store.gap
     gapStepper.doubleValue = Store.gap
     refreshLabels()
@@ -255,11 +255,11 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     window.setFrame(frame, display: true, animate: animate)
   }
 
-  /// The arrow set and the gap, as label and control rows.
+  /// The key set and the gap, as label and control rows.
   private func optionsGrid() -> NSGridView {
-    arrows.addItems(withTitles: ArrowSet.allCases.map(\.title))
-    arrows.target = self
-    arrows.action = #selector(arrowsChanged(_:))
+    keySet.addItems(withTitles: KeySet.allCases.map(\.title))
+    keySet.target = self
+    keySet.action = #selector(keySetChanged(_:))
     gap.formatter = {
       let number = NumberFormatter()
       number.minimum = 0
@@ -277,13 +277,13 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     gapStepper.valueWraps = false
     gapStepper.target = self
     gapStepper.action = #selector(gapChanged(_:))
-    let arrowsLabel = NSTextField(labelWithString: localized("Halves on arrows:"))
+    let keySetLabel = NSTextField(labelWithString: localized("Shortcut keys:"))
     let gapLabel = NSTextField(labelWithString: localized("Gap between windows:"))
-    arrows.setAccessibilityTitleUIElement(arrowsLabel)
+    keySet.setAccessibilityTitleUIElement(keySetLabel)
     gap.setAccessibilityTitleUIElement(gapLabel)
     let gapControls = NSStackView(views: [gap, gapStepper, NSTextField(labelWithString: localized("points"))])
     gapControls.spacing = 4
-    let grid = NSGridView(views: [[arrowsLabel, arrows], [gapLabel, gapControls]])
+    let grid = NSGridView(views: [[keySetLabel, keySet], [gapLabel, gapControls]])
     grid.column(at: 0).xPlacement = .trailing
     grid.rowAlignment = .firstBaseline
     grid.rowSpacing = 8

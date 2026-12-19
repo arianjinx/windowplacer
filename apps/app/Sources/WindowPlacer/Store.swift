@@ -9,7 +9,7 @@ enum Store {
     static let cycles = "cycles"
     static let dragSnap = "dragSnap"
     static let gap = "gap"
-    static let arrows = "arrows"
+    static let keySet = "arrows"
     static let readyFile = "readyFile"
     static func hotkey(_ action: Action) -> String { "hotkey.\(action.rawValue)" }
   }
@@ -32,16 +32,17 @@ enum Store {
     set { defaults.set(newValue, forKey: Key.gap) }
   }
 
-  /// The modifiers the arrow keys use for halves, such as `-arrows commandOption`.
-  static var arrows: ArrowSet {
-    get { defaults.string(forKey: Key.arrows).flatMap(ArrowSet.init(rawValue:)) ?? .controlOption }
-    set { defaults.set(newValue.rawValue, forKey: Key.arrows) }
+  /// The modifiers every starting shortcut is built on, such as `-arrows commandOption`. The key keeps its
+  /// first name so a saved choice carries over.
+  static var keySet: KeySet {
+    get { defaults.string(forKey: Key.keySet).flatMap(KeySet.init(rawValue:)) ?? .controlOption }
+    set { defaults.set(newValue.rawValue, forKey: Key.keySet) }
   }
 
-  /// A missing key means the default shortcut for the arrow set; empty data means the person cleared it.
+  /// A missing key means the default shortcut for the key set; empty data means the person cleared it.
   static func hotkeys() -> [Action: Hotkey] {
     var keys: [Action: Hotkey] = [:]
-    let starting = Hotkey.defaults(for: arrows)
+    let starting = Hotkey.defaults(for: keySet)
     for action in Action.allCases {
       guard let data = defaults.data(forKey: Key.hotkey(action)) else {
         keys[action] = starting[action]

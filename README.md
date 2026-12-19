@@ -19,22 +19,22 @@ WindowPlacer needs macOS 13 or later on a Mac with Apple silicon. Each release i
 
 ## Use
 
-| Shortcut | What it does |
-| --- | --- |
-| ⌃⌥← → ↑ ↓ | Left, right, top or bottom half. Press again for a third, then two thirds |
-| ⌃⌥D F G | Left, center or right third |
-| ⌃⌥E T | Left or right two thirds |
-| ⌃⌥U I J K | Top left, top right, bottom left or bottom right quarter |
-| ⌃⌥↩ | Maximize |
-| ⌃⌥C | Center, at the window's own size |
-| ⌃⌥⌫ | Restore the window to where it was before WindowPlacer moved it |
-| ⌃⌥⌘→ ← | Move to the next or previous display |
+| Shortcut | ⌘⌥ set | What it does |
+| --- | --- | --- |
+| ⌃⌥← → ↑ ↓ | ⌘⌥← → ↑ ↓ | Left, right, top or bottom half. Press again for a third, then two thirds |
+| ⌃⌥D F G | ⌘⌥1 2 3 | Left, center or right third |
+| ⌃⌥E T | ⌘⌥E R | Left or right two thirds |
+| ⌃⌥U I J K | ⌘⌥4 5 6 7 | Top left, top right, bottom left or bottom right quarter |
+| ⌃⌥↩ | ⌘⌥↩ | Maximize |
+| ⌃⌥C | ⌘⌥G | Center, at the window's own size |
+| ⌃⌥⌫ | ⌘⌥Z | Restore the window to where it was before WindowPlacer moved it |
+| ⌃⌥⌘→ ← | ⌃⌥⌘→ ← | Move to the next or previous display |
 
 Change any shortcut in Settings, from the menu bar icon. The recorder refuses a shortcut that macOS, a standard menu command or another app already uses, and says which.
 
 More Placements, in the menu and in Settings, adds fourths, sixths, maximize width or height, a comfortable size, full screen, and moving a window to an edge at its own size. They start without a shortcut. Give any of them one in Settings.
 
-Halves on arrows, in Settings, can also use ⌘⌥ with the arrows. It is not the default because most browsers and code editors use ⌘⌥← and ⌘⌥→ to switch tabs, and WindowPlacer would take those keys from every app.
+Shortcut keys, in Settings, moves every starting shortcut from ⌃⌥ to ⌘⌥, as the second column shows. It is not the default because most browsers and code editors use ⌘⌥← and ⌘⌥→ to switch tabs, and WindowPlacer would take those keys from every app. The ⌘⌥ set keeps the ⌃⌥ letter where ⌘⌥ is free and moves the ones macOS, Finder and browsers already use: ⌘⌥D shows the Dock, ⌘⌥F finds and replaces, ⌘⌥U, I and J open a browser's page source and developer tools, ⌘⌥T shows Finder's toolbar, ⌘⌥C copies a file's path and ⌘⌥⌫ deletes a file at once. A shortcut you recorded yourself keeps its keys.
 
 Gap between windows, in Settings, leaves that many points between placed windows and around the screen's edge. With Stage Manager on and its recent apps showing, every placement leaves the strip of recent apps in view.
 

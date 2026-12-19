@@ -75,9 +75,9 @@ final class Controller {
     Task { await placer.setGap(gap) }
   }
 
-  /// Switches the arrow set. A half the person recorded by hand keeps its shortcut.
-  func setArrows(_ arrows: ArrowSet) {
-    Store.arrows = arrows
+  /// Switches the key set. A shortcut the person recorded by hand keeps its keys.
+  func setKeySet(_ set: KeySet) {
+    Store.keySet = set
     registerHotkeys()
   }
 

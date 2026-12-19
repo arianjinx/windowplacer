@@ -1,25 +1,37 @@
 import Testing
 import PlacerCore
 
-@Test(arguments: ArrowSet.allCases)
-func `every action in the main menu has a default shortcut and none repeat`(arrows: ArrowSet) {
-  let keys = Hotkey.defaults(for: arrows)
+@Test(arguments: KeySet.allCases)
+func `every action in the main menu has a default shortcut and none repeat`(set: KeySet) {
+  let keys = Hotkey.defaults(for: set)
   #expect(Set(Action.groups.joined()).isSubset(of: keys.keys))
   #expect(Set(keys.values.map(\.combo)).count == keys.count)
 }
 
-@Test func `the command option set moves only the halves`() throws {
-  let standard = Hotkey.defaults(for: .controlOption), command = Hotkey.defaults(for: .commandOption)
+@Test func `the command option set builds every shortcut on command option`() throws {
+  let command = Hotkey.defaults(for: .commandOption)
+  let both = Modifier.command | Modifier.option
+  for (action, key) in command { #expect(key.modifiers & both == both, "\(action)") }
   #expect(try #require(command[.leftHalf]).label == "⌥⌘←")
-  #expect(try #require(command[.topHalf]).label == "⌥⌘↑")
-  let halves: Set<Action> = [.leftHalf, .rightHalf, .topHalf, .bottomHalf]
-  for (action, key) in standard where !halves.contains(action) { #expect(command[action] == key, "\(action)") }
-  #expect(Hotkey.defaults == standard)
+  #expect(try #require(command[.leftThird]).label == "⌥⌘1")
+  #expect(try #require(command[.nextDisplay]).label == "⌃⌥⌘→")
+  #expect(Hotkey.defaults == Hotkey.defaults(for: .controlOption))
 }
 
-@Test(arguments: ArrowSet.allCases)
-func `no default shortcut is one a standard menu or macOS uses`(arrows: ArrowSet) {
-  for (action, key) in Hotkey.defaults(for: arrows) {
+@Test func `the command option set leaves the keys apps hold under command option`() {
+  let taken: [UInt32: String] = [
+    2: "Dock", 3: "Find and Replace", 32: "Page Source", 34: "Developer Tools", 38: "Console", 8: "Copy Path",
+    51: "Delete Immediately", 17: "Toolbar", 4: "Hide Others", 46: "Minimize All", 13: "Close All",
+    37: "Downloads", 11: "Bookmarks", 35: "Path Bar", 1: "Save All", 9: "Move", 53: "Force Quit", 49: "Finder Search",
+  ]
+  for (action, key) in Hotkey.defaults(for: .commandOption) where key.modifiers == Modifier.command | Modifier.option {
+    #expect(taken[key.keyCode] == nil, "\(action) takes ⌘⌥ \(taken[key.keyCode] ?? "")")
+  }
+}
+
+@Test(arguments: KeySet.allCases)
+func `no default shortcut is one a standard menu or macOS uses`(set: KeySet) {
+  for (action, key) in Hotkey.defaults(for: set) {
     #expect(standardMenuShortcuts[key.combo] == nil, "\(action)")
     #expect(key.modifiers & (Modifier.control | Modifier.option) != 0, "\(action) needs ⌃ or ⌥")
   }
