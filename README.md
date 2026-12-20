@@ -13,7 +13,7 @@ It does nothing while you are not using it. There is no timer and no background 
 1. Download `WindowPlacer-<version>.dmg` from the [latest release](https://github.com/arianjinx/windowplacer/releases/latest).
 2. Open the DMG and drag WindowPlacer onto the Applications folder.
 3. Open WindowPlacer from Applications. Its window icon appears in the menu bar.
-4. Press any shortcut once. macOS asks for access. Allow WindowPlacer in System Settings › Privacy & Security › Device Control and Data Access on macOS 27, or › Accessibility on macOS 13 to 26.
+4. Press any shortcut once. macOS asks for access. Allow WindowPlacer in System Settings › Privacy & Security › System & App Protection Override on macOS 27.3 and later (Device Control and Data Access on 27.0 to 27.2, Accessibility on 13 to 26).
 
 WindowPlacer needs macOS 13 or later on a Mac with Apple silicon. Each release is signed and notarized by Apple, so it opens with no warning. On its first run it adds itself to System Settings › General › Login Items & Extensions (Login Items on macOS 13 and 14), so it starts each time you log in. Turn that off with Start at Login in its menu.
 
@@ -46,7 +46,7 @@ WindowPlacer is in English, Indonesian, German, Spanish, French, Japanese and Si
 
 | Permission | When it asks | Why |
 | --- | --- | --- |
-| Device Control and Data Access on macOS 27, Accessibility on macOS 13 to 26 | The first time you press a shortcut | To move and resize other apps' windows. This is how any app moves another app's windows. |
+| System & App Protection Override on macOS 27.3 and later (Device Control and Data Access on 27.0 to 27.2, Accessibility on 13 to 26) | The first time you press a shortcut | To move and resize other apps' windows. This is how any app moves another app's windows. |
 
 WindowPlacer uses only the public Accessibility API. It reads no window content, records no keystrokes outside its own shortcuts, and makes no network connections.
 
