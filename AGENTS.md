@@ -23,7 +23,7 @@ Kind: native Swift, a SwiftPM macOS menu-bar app in `apps/app` of a Bun workspac
 - Benchmark: `bun run bench`. It launches the packaged app fresh several times and prints medians. Extra executables after the two numbers join the same run, such as `scripts/bench 5 20 "$ORIGINAL_APP"`.
 - Gate: `scripts/verify.sh`. The orb half runs anywhere: the frozen install, the agent files, the Bun supply settings, `bash -n` on every script, `scripts/swift-lint` (no `//` comment, force unwrap, `print`, GCD, detached task, unchecked `Sendable`, XCTest, open class or function over 70 lines in the app's Swift, no private or dynamically loaded symbol, no Accessibility call outside `Placer` and the drag watcher's observer, and Approachable Concurrency on every target), no third-party package, no known advisory in a tracked lockfile (osv-scanner, which needs api.osv.dev), and the privacy, agent-commit and secret checks. The app half runs the tests and an arm64 release build, unless `VERIFY_SKIP_APP=1`; with that switch on Linux, the gate still runs `swift test` on PlacerCore when a Swift toolchain is installed. `.githooks/pre-push` runs it and `.githooks/commit-msg` refuses an agent in a commit; `bash .agents/setup` turns the hooks on and installs Bun, gitleaks and osv-scanner.
 - Score: `scripts/score --no-gate` for R1 and R2, and `--bench` for R3 to R5. It prints one JSON object.
-- Release: `scripts/release.sh` builds the signed, notarized DMG and the Homebrew cask for a GitHub Release.
+- Release: `scripts/release.sh --publish` releases a Developer ID signed, notarized DMG to GitHub Releases when the app changed since the last tag, and refuses to run without the certificate and the notary profile; `.github/workflows/release.yml` runs it every day once the repository holds the signing secrets.
 
 ## Where work runs
 
@@ -38,7 +38,7 @@ Kind: native Swift, a SwiftPM macOS menu-bar app in `apps/app` of a Bun workspac
 
 ## Deploys
 
-Nothing is deployed. The owner installs the app on his own Mac with `bun run install:app`. To roll back, check out the last good commit and run it again. `scripts/release.sh` builds the signed, notarized DMG and the Homebrew cask for a GitHub Release; the owner publishes it.
+Nothing is deployed. The owner installs the app on his own Mac with `bun run install:app`. To roll back, check out the last good commit and run it again. `scripts/release.sh --publish` releases a Developer ID signed, notarized DMG to GitHub Releases when the app changed since the last tag, and refuses to run without the certificate and the notary profile; `.github/workflows/release.yml` runs it every day once the repository holds the signing secrets.
 
 ## Goal
 

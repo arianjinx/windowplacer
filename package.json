@@ -21,9 +21,5 @@
   },
   "trustedDependencies": [],
   "description": "macOS menu bar app that snaps windows to halves, thirds and quarters from the keyboard. One native Swift binary.",
-  "license": "MIT",
-  "cask": {
-    "desc": "Snaps windows to halves, thirds, quarters and other displays with keyboard shortcuts",
-    "zap": []
-  }
+  "license": "MIT"
 }
