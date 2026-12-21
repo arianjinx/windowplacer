@@ -2,8 +2,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 trap 'echo "verify: RED. The failing check is printed above. Fix the code, never the check." >&2' ERR
+[ -d "$HOME/.local/bin" ] && PATH="$HOME/.local/bin:$PATH"
+[ -d "$HOME/.bun/bin" ] && PATH="$HOME/.bun/bin:$PATH"
+export PATH
 
-# The orb half runs on any machine. The app half needs a Mac: VERIFY_SKIP_APP=1 skips it on Linux.
+# The Linux half runs on any machine. The app half needs a Mac: VERIFY_SKIP_APP=1 skips it on Linux.
 failures=0
 fail() { printf 'verify: %s\n' "$1" >&2; failures=$((failures + 1)); }
 
@@ -27,8 +30,42 @@ jq -e '.trustedDependencies == []' package.json >/dev/null \
 # Agent files: CLAUDE.md holds only @AGENTS.md, and each harness runs .agents/setup.
 [ -f CLAUDE.md ] && [ ! -L CLAUDE.md ] && [ "$(cat CLAUDE.md)" = "@AGENTS.md" ] \
   || fail "CLAUDE.md must be a regular file holding only the line @AGENTS.md"
+grep -q 'bash .agents/setup' .agents/environment.json || fail ".agents/environment.json must run bash .agents/setup"
 grep -q 'bash .agents/setup' .cursor/environment.json || fail ".cursor/environment.json must run bash .agents/setup"
 grep -q '.agents/setup' .claude/settings.json || fail ".claude/settings.json must run .agents/setup on a remote session start"
+
+# Workflows: none. The pre-push hook is the gate and scripts/release.sh runs on the owner's Mac.
+[ -z "$(git ls-files '.github/workflows/*')" ] \
+  || fail "no GitHub Actions workflow; the pre-push hook is the gate and scripts/release.sh runs on the owner's Mac"
+
+# Ship: every sub-package manifest below the root is named by scripts/ or root package.json.
+gate_text=$(cat scripts/* package.json 2>/dev/null | grep -vE '^[[:space:]]*#' || true)
+for manifest in $(git ls-files -- ':(glob)*/**/package.json' ':(glob)*/**/Cargo.toml' ':(glob)*/**/go.mod' \
+  ':(glob)*/**/pyproject.toml' ':(glob)*/**/Package.swift' ':(glob)*/**/settings.gradle*'); do
+  dir=$(dirname "$manifest") named=0
+  while [ "$dir" != . ]; do
+    if grep -qF -- "$dir" <<<"$gate_text"; then named=1 && break; fi
+    dir=$(dirname "$dir")
+  done
+  [ "$named" = 1 ] || fail "$manifest is a package the gate never names; check $(dirname "$manifest") in scripts/verify.sh"
+done
+if grep -qE '\.swift$' <<<"$(git ls-files)" && ! grep -qE 'swift build' <<<"$gate_text"; then
+  fail "this repo has Swift code but the gate never runs swift build"
+fi
+
+# Supply scripts: no download piped into a shell, no moving latest URL, and SHA-256 beside each setup download.
+setup_files=(.agents scripts ':(glob)**/Dockerfile*' ':(glob)**/*.sh' ':!scripts/verify.sh')
+piped='(curl|wget)[^|#]*\|[[:space:]]*(sudo[[:space:]]+)?(ba|z)?sh([[:space:]]|$)'
+substituted='(ba|z)?sh[[:space:]]+(-c[[:space:]]+)?["'\'']?(<\(|\$\()[[:space:]]*(curl|wget)'
+if git grep --untracked -nIE -e "$piped" -e "$substituted" -- "${setup_files[@]}" >&2; then
+  fail "a download is piped into a shell; save it, check its SHA-256, then run it"
+fi
+if git grep --untracked -nIE 'https?://[^[:space:]"'\'']*latest' -- "${setup_files[@]}" >&2; then
+  fail "a download comes from a moving latest URL; pin the release"
+fi
+for file in $(git grep --untracked -lIE '(curl[^|#]*(-[A-Za-z]*[oO][[:space:]]|--output)|wget[[:space:]])' -- .agents ':(glob)**/Dockerfile*'); do
+  grep -qE 'sha256sum|shasum -a 256' "$file" || fail "$file downloads a file with no SHA-256 check"
+done
 
 # Swift: the maker's Swift rules, held by a lint that needs no toolchain.
 scripts/swift-lint >/dev/null || fail "scripts/swift-lint found code that breaks the Swift rules; its findings are above"
@@ -59,6 +96,8 @@ if [ "${VERIFY_SKIP_APP:-}" = 1 ]; then
     swift test --package-path apps/app 2>&1 | tail -1 || fail "swift test --package-path apps/app failed"
   fi
   echo "verify: app not built (needs Mac)"
+elif [ "$(uname)" != Darwin ]; then
+  fail "the app half needs a Mac; run VERIFY_SKIP_APP=1 scripts/verify.sh on Linux"
 else
   swift test --package-path apps/app 2>&1 | tail -1 || fail "swift test --package-path apps/app failed"
   swift build --package-path apps/app -c release --arch arm64 >/dev/null || fail "the arm64 release build failed"
@@ -79,7 +118,7 @@ fi
 
 # Agents: no commit missing from the upstream names an agent as author, committer or Co-authored-by trailer.
 # The list matches the goal guide's scripts/commit-as-owner.sh. An Amp-Thread-ID trailer is fine; it names no one.
-agent='(^|[^a-z])(amp|claude|codex|copilot|cursor|devin|agent|bot)([^a-z]|$)|ampcode\.com|anthropic\.com|openai\.com|\[bot\]'
+agent='(^|[^a-z])(amp|antigravity|claude|codex|copilot|cursor|devin|gemini|agent|bot)([^a-z]|$)|ampcode\.com|anthropic\.com|openai\.com|\[bot\]'
 if upstream=$(git rev-parse -q --verify '@{u}' 2>/dev/null); then unpushed=("$upstream..HEAD"); else unpushed=(HEAD --not --remotes); fi
 who=$(git log --format='%h %an <%ae> | %cn <%ce> | %(trailers:key=Co-authored-by,valueonly,separator=%x20)' "${unpushed[@]}")
 if printf '%s\n' "$who" | grep -iE "$agent" >&2; then
