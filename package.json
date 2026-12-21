@@ -17,6 +17,7 @@
     "bundle": "scripts/bundle.sh",
     "install:app": "scripts/bundle.sh --install",
     "score": "scripts/score",
+    "where": "scripts/where",
     "release": "scripts/release.sh"
   },
   "trustedDependencies": [],

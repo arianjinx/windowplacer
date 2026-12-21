@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 # Safe to run twice: it turns on the hooks and installs the pinned Bun, gitleaks and osv-scanner on any machine.
 # WindowPlacer is an AppKit app: swift test, the build and scripts/score need a Mac with Swift 6.2 and jq.
 git config core.hooksPath .githooks
+export PATH="$HOME/.bun/bin:$HOME/.local/bin:$PATH"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 sha256() { if command -v sha256sum >/dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
@@ -65,9 +66,14 @@ if ! osv-scanner --version 2>/dev/null | grep -x "osv-scanner version: $osv_vers
   command -v osv-scanner >/dev/null || echo "setup: osv-scanner is in ~/.local/bin; put that folder on PATH" >&2
 fi
 
-PATH="$HOME/.bun/bin:$PATH" bun install --frozen-lockfile
+bun install --frozen-lockfile
 
 if [ "$(uname)" != Darwin ]; then
+  if [ -f "$HOME/.bashrc" ]; then
+    sed -i '/case \$- in/,/esac/d' "$HOME/.bashrc" 2>/dev/null || true
+  fi
+  path_line='export PATH="$HOME/.bun/bin:$HOME/.local/bin:$PATH"'
+  grep -qxF "$path_line" "$HOME/.bashrc" 2>/dev/null || printf '%s\n' "$path_line" >>"$HOME/.bashrc"
   echo "setup: the app half needs a Mac; here run VERIFY_SKIP_APP=1 scripts/verify.sh" >&2
   exit 0
 fi

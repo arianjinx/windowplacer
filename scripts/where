@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Reports which machine and agent harness this shell runs on, what the gate runs here, and what waits for a Mac.
+set -euo pipefail
+
+os="$(uname -s) $(uname -m)"
+if [ "$(uname -s)" = Darwin ]; then
+  machine="macos"
+  workflow="mac-local"
+  gate="scripts/verify.sh"
+  app_build="yes"
+  release="owner-mac-only (scripts/release.sh --publish)"
+else
+  if [ -n "${ANTIGRAVITY_APP_DATA_DIR:-}" ] || [ -d /opt/antigravity ]; then
+    machine="antigravity"
+    workflow="antigravity (use poteto-mode/references/agy-tools.md; no Amp threads or orbs)"
+  elif [ -n "${AMP_THREAD_ID:-}" ] || [ -n "${AMP_USER_EMAIL:-}" ] || [ -d /amp ] || [ -d "$HOME/.amp" ]; then
+    machine="amp-orb"
+    workflow="amp (Amp orbs and threads; Amp-Thread-ID trailer allowed)"
+  elif [ "${CLAUDE_CODE_REMOTE:-}" = true ]; then
+    machine="claude-remote"
+    workflow="claude-remote"
+  else
+    machine="linux"
+    workflow="linux-local"
+  fi
+  gate="VERIFY_SKIP_APP=1 scripts/verify.sh"
+  app_build="no (needs Mac)"
+  release="no (owner Mac only)"
+fi
+
+if command -v swift >/dev/null 2>&1; then
+  swift_status="$(swift --version 2>/dev/null | head -1)"
+else
+  swift_status="missing (PlacerCore swift test skipped on Linux until installed)"
+fi
+
+printf 'machine: %s\n' "$machine"
+printf 'os: %s\n' "$os"
+printf 'workflow: %s\n' "$workflow"
+printf 'swift: %s\n' "$swift_status"
+printf 'gate: %s\n' "$gate"
+printf 'app_build: %s\n' "$app_build"
+printf 'release: %s\n' "$release"
