@@ -33,6 +33,7 @@ jq -e '.trustedDependencies == []' package.json >/dev/null \
 grep -q 'bash .agents/setup' .agents/environment.json || fail ".agents/environment.json must run bash .agents/setup"
 grep -q 'bash .agents/setup' .cursor/environment.json || fail ".cursor/environment.json must run bash .agents/setup"
 grep -q '.agents/setup' .claude/settings.json || fail ".claude/settings.json must run .agents/setup on a remote session start"
+[ -f LAUNCH.md ] || fail "LAUNCH.md is missing at the repo root"
 
 # Workflows: none. The pre-push hook is the gate and scripts/release.sh runs on the owner's Mac.
 [ -z "$(git ls-files '.github/workflows/*')" ] \

@@ -1,6 +1,6 @@
 # Checks only a person on a Mac can make
 
-The orb compiles and tests `PlacerCore` only. Everything below needs the AppKit target, a real display and WindowPlacer allowed in System Settings › Privacy & Security › System & App Protection Override on macOS 27.3 and later (Device Control and Data Access on 27.0 to 27.2, Accessibility on 13 to 26).
+Linux cloud agents (Antigravity and Amp orbs) compile and test `PlacerCore` only. Everything below needs the AppKit target, a real display and WindowPlacer allowed in System Settings › Privacy & Security › System & App Protection Override on macOS 27.3 and later (Device Control and Data Access on 27.0 to 27.2, Accessibility on 13 to 26).
 
 ## Build and test
 

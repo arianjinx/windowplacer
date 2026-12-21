@@ -2,7 +2,7 @@
 
 A macOS menu bar window manager. Rebindable global shortcuts put the focused window in halves, thirds, two thirds, quarters, fourths, sixths, the whole screen, the middle, against an edge, full screen, on the next or previous display, or back where it was. An optional gap separates placed windows, and every starting shortcut is built on ⌃⌥ (the default) or ⌘⌥. A repeated half shortcut cycles half, third and two thirds. Dragging a window to a screen edge can snap it, as an option. It is one native Swift binary: no runtime beside AppKit and the system frameworks.
 
-Kind: native Swift, a SwiftPM macOS menu-bar app in `apps/app` of a Bun workspace, because it registers Carbon hotkeys and talks to other apps through the Accessibility API. Early: there is no `LAUNCH.md`, no launch date and no paying user. The repository is private until the owner makes it public.
+Kind: native Swift, a SwiftPM macOS menu-bar app in `apps/app` of a Bun workspace, because it registers Carbon hotkeys and talks to other apps through the Accessibility API. Early: Stage 4 Build in `LAUNCH.md`, no public launch date and no paying user. The repository is private until the owner makes it public.
 
 - `apps/app/Sources/PlacerCore/`: the pure model, with no AppKit, so `swift test` runs on Linux. `Geometry.swift` holds `Box`, `Display` and the AppKit/Accessibility coordinate flip. `Placement.swift` holds `Action` and the frame each action gives, with every edge rounded from one formula so neighbours never gap or overlap. `Planner.swift` decides where a window goes, remembers the last half shortcut so a repeat cycles, and maps a pointer at a screen edge to an action (`Edges`). `Shortcuts.swift` holds the default shortcuts and what already holds a shortcut. Property tests in `apps/app/Tests/` hold its rules.
 - `apps/app/Sources/WindowPlacer/Placer.swift`: an `actor` that is the only code that talks to another app. Every Accessibility call runs on its executor, never on the main thread, with a 0.1 s messaging timeout per element. One read of position, size and full-screen state, then one write of size and one of position in the order `Placement.order` picks, or one write of the full-screen state. It also remembers where it first moved each of the last 32 windows from, for Restore. No animation, no retry, no private symbol.
@@ -17,28 +17,33 @@ Kind: native Swift, a SwiftPM macOS menu-bar app in `apps/app` of a Bun workspac
 
 ## Commands
 
+- Machine: `scripts/where` (`bun run where`). Run it first to see which machine and workflow this shell is on (`antigravity`, `amp-orb`, `claude-remote`, `linux`, or `macos`).
 - Run: `bun run start`
 - Test: `bun run test`
 - Package: `bun run bundle` builds `dist/WindowPlacer.app`. `bun run install:app` also copies it to /Applications and starts it. On its first run it adds itself to Login Items. With no Developer ID or Apple Development identity, the build is ad hoc signed, takes the bundle id `me.arianpradana.windowplacer.adhoc` and is never installed: macOS records an ad hoc menu bar app by its binary path, and a stale record like that stops the "Allow in the Menu Bar" switch from reaching the installed app. The first bundle runs `scripts/icon.sh` when `Assets.car` and `AppIcon.icns` are missing.
 - Benchmark: `bun run bench`. It launches the packaged app fresh several times and prints medians. Extra executables after the two numbers join the same run, such as `scripts/bench 5 20 "$ORIGINAL_APP"`.
-- Gate: `scripts/verify.sh`. The orb half runs anywhere: the frozen install, the agent files, the Bun supply settings, `bash -n` on every script, `scripts/swift-lint` (no `//` comment, force unwrap, `print`, GCD, detached task, unchecked `Sendable`, XCTest, open class or function over 70 lines in the app's Swift, no private or dynamically loaded symbol, no Accessibility call outside `Placer` and the drag watcher's observer, and Approachable Concurrency on every target), no third-party package, no known advisory in a tracked lockfile (osv-scanner, which needs api.osv.dev), and the privacy, agent-commit and secret checks. The app half runs the tests and an arm64 release build, unless `VERIFY_SKIP_APP=1`; with that switch on Linux, the gate still runs `swift test` on PlacerCore when a Swift toolchain is installed. `.githooks/pre-push` runs it and `.githooks/commit-msg` refuses an agent in a commit; `bash .agents/setup` turns the hooks on and installs Bun, gitleaks and osv-scanner.
+- Gate: `scripts/verify.sh`. The Linux half runs anywhere: the frozen install, `CLAUDE.md`, `LAUNCH.md`, the agent setup configs (`.agents/environment.json`, `.cursor/environment.json`, `.claude/settings.json`), no GitHub Actions workflows, Ship manifest coverage, Supply download/SHA-256 and Bun settings, `bash -n` on every script, `scripts/swift-lint` (no `//` comment, force unwrap, `print`, GCD, detached task, unchecked `Sendable`, XCTest, open class or function over 70 lines in the app's Swift, no private or dynamically loaded symbol, no Accessibility call outside `Placer` and the drag watcher's observer, and Approachable Concurrency on every target), no third-party package, no known advisory in a tracked lockfile (osv-scanner, which needs api.osv.dev), and the privacy, agent-commit and secret checks. The app half runs the tests and an arm64 release build on macOS, unless `VERIFY_SKIP_APP=1`; with that switch on Linux, the gate still runs `swift test` on PlacerCore when a Swift toolchain is installed. `.githooks/pre-push` runs it and `.githooks/commit-msg` refuses an agent in a commit; `bash .agents/setup` turns the hooks on, installs pinned Bun, gitleaks and osv-scanner, and persists their paths in Linux `~/.bashrc`.
 - Score: `scripts/score --no-gate` for R1 and R2, and `--bench` for R3 to R5. It prints one JSON object.
 - Release: `scripts/release.sh --publish` releases a Developer ID signed, notarized DMG to GitHub Releases when the app changed since the last tag, and refuses to run without the certificate and the notary profile; the owner runs it on his Mac, which holds both. Never release from CI or on a push.
 
 ## Where work runs
 
-- An orb on Linux edits the repo and runs `VERIFY_SKIP_APP=1 scripts/verify.sh`. Export it before a push there, so the pre-push hook skips the app half. A Swift 6.3 toolchain from swift.org runs the core tests there; AppKit code is not compiled there.
-- The Mac runs the full gate, `scripts/score`, `bun run bench` and `bun run install:app`, and the checks in `DEVICE_CHECKS.md`. Code that needs the Mac waits for a Mac pass.
+Run `scripts/where` first so Antigravity and Amp workflows never clash. One shared `.agents/setup` works on every machine and branches only on OS and installed tools.
+
+- **Antigravity cloud agents (Linux):** `.agents/environment.json` runs `bash .agents/setup` automatically on VM boot and persists `~/.bun/bin` and `~/.local/bin` in `~/.bashrc` for non-interactive shells. Use Antigravity tools (`poteto-mode/references/agy-tools.md`); do not call Amp orb or thread tools here. Run `VERIFY_SKIP_APP=1 scripts/verify.sh`, and export `VERIFY_SKIP_APP=1` before `git push` so the pre-push hook skips the Mac app half.
+- **Amp orbs (Linux):** run `bash .agents/setup` once online, then `VERIFY_SKIP_APP=1 scripts/verify.sh` and export `VERIFY_SKIP_APP=1` before pushing. Amp child threads and `Amp-Thread-ID` trailers belong to Amp runs only. A Swift 6.3 toolchain from swift.org runs `PlacerCore` tests when installed.
+- **Claude Code remote and Cursor (Linux):** `.claude/settings.json` (`SessionStart` hook) and `.cursor/environment.json` run the same `bash .agents/setup`.
+- **The owner's Mac:** runs the full gate (`scripts/verify.sh`), `scripts/score`, `bun run bench`, `bun run install:app`, `scripts/release.sh --publish`, and the checks in `DEVICE_CHECKS.md`. AppKit code is not compiled on Linux and waits for a Mac pass.
 
 ## Landing
 
 - Work lands on `main`; there is no pull request. A push deploys nothing.
-- One agent climbs at a time, in its own worktree. End every slice with `git pull --rebase && scripts/verify.sh && git push` to main.
+- One agent climbs at a time, in its own worktree. End every slice with `git pull --rebase && scripts/verify.sh && git push` on the Mac, or `VERIFY_SKIP_APP=1` exported on Linux.
 - Keep slices small and push often. End every session with nothing unpushed.
 
 ## Deploys
 
-Nothing is deployed. The owner installs the app on his own Mac with `bun run install:app`. To roll back, check out the last good commit and run it again. `scripts/release.sh --publish` releases a Developer ID signed, notarized DMG to GitHub Releases when the app changed since the last tag, and refuses to run without the certificate and the notary profile; the owner runs it on his Mac, which holds both. Never release from CI or on a push.
+There is no GitHub Actions deploy or release workflow (removed in `0081d1a`); `scripts/verify.sh` fails if any workflow is added. Nothing deploys on push or from a Linux cloud agent. The owner installs the app on his Mac with `bun run install:app`, and rolls back by checking out the last good commit and running `bun run install:app` again. Signed, notarized GitHub Releases run only from the owner's Mac with `scripts/release.sh --publish`, which holds the Developer ID certificate and notary profile. Never release from CI or on a push.
 
 ## Goal
 

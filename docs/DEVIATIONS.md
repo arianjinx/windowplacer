@@ -12,7 +12,7 @@ Intended differences from a rule in GOAL.md, with the reason.
 
 ## The app target is left out of `swift build` on Linux
 
-`apps/app/Package.swift` adds the `WindowPlacer` target only `#if os(macOS)`, so a Linux orb builds and tests `PlacerCore` and its tests, the whole model, and `swift test` runs there. AppKit and the Accessibility API exist only on a Mac, so the app target is compiled only by the Mac half of the gate.
+`apps/app/Package.swift` adds the `WindowPlacer` target only `#if os(macOS)`, so a Linux cloud agent (Antigravity or Amp orb) builds and tests `PlacerCore` and its tests when Swift is installed. AppKit and the Accessibility API exist only on a Mac, so the app target is compiled only by the Mac half of the gate.
 
 ## `-readyFile` is how launch time is measured
 
