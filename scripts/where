@@ -1,43 +1,41 @@
 #!/usr/bin/env bash
-# Reports which machine and agent harness this shell runs on, what the gate runs here, and what waits for a Mac.
 set -euo pipefail
+cd "$(dirname "$0")/.."
 
-os="$(uname -s) $(uname -m)"
-if [ "$(uname -s)" = Darwin ]; then
-  machine="macos"
-  workflow="mac-local"
-  gate="scripts/verify.sh"
-  app_build="yes"
-  release="owner-mac-only (scripts/release.sh --publish)"
+os=$(uname -s)
+if [ "$os" = Darwin ]; then
+  machine=mac
+  [ -z "${AMP_ORB_REPO:-}" ] || machine=mac-satellite
+  cpus=$(sysctl -n hw.ncpu)
+  memory="$(($(sysctl -n hw.memsize) / 1048576)) MB"
 else
-  if [ -n "${ANTIGRAVITY_APP_DATA_DIR:-}" ] || [ -d /opt/antigravity ]; then
-    machine="antigravity"
-    workflow="antigravity (use poteto-mode/references/agy-tools.md; no Amp threads or orbs)"
-  elif [ -n "${AMP_THREAD_ID:-}" ] || [ -n "${AMP_USER_EMAIL:-}" ] || [ -d /amp ] || [ -d "$HOME/.amp" ]; then
-    machine="amp-orb"
-    workflow="amp (Amp orbs and threads; Amp-Thread-ID trailer allowed)"
-  elif [ "${CLAUDE_CODE_REMOTE:-}" = true ]; then
-    machine="claude-remote"
-    workflow="claude-remote"
+  if [ "${CLAUDE_CODE_REMOTE:-}" = true ]; then
+    machine=claude-cloud
+  elif [ "${AMP_ORB:-}" = 1 ]; then
+    machine=amp-orb
+  elif [ -e /etc/NIXOS ]; then
+    machine=laptop
+  elif [ -n "${ANTIGRAVITY_APP_DATA_DIR:-}" ] || [ -d /opt/antigravity ] || [ -d /home/antigravity ]; then
+    machine=antigravity
   else
-    machine="linux"
-    workflow="linux-local"
+    machine=linux
   fi
-  gate="VERIFY_SKIP_APP=1 scripts/verify.sh"
-  app_build="no (needs Mac)"
-  release="no (owner Mac only)"
+  cpus=$(nproc)
+  memory="$(awk '/^MemAvailable/ { print int($2 / 1024) }' /proc/meminfo) MB free"
 fi
 
-if command -v swift >/dev/null 2>&1; then
-  swift_status="$(swift --version 2>/dev/null | head -1)"
-else
-  swift_status="missing (PlacerCore swift test skipped on Linux until installed)"
+xcode=no
+if [ "$os" = Darwin ] && xcodebuild -version >/dev/null 2>&1; then xcode=yes; fi
+
+env_state="no .env.example"
+if [ -f .env.example ]; then
+  missing=()
+  while IFS= read -r name; do
+    [ -n "${!name:-}" ] || grep -qsE "^$name=." .env || missing+=("$name")
+  done < <(sed -nE 's/^([A-Za-z_][A-Za-z0-9_]*)=.*/\1/p' .env.example)
+  env_state=ready
+  [ "${#missing[@]}" -eq 0 ] || env_state="missing ${missing[*]}"
 fi
 
-printf 'machine: %s\n' "$machine"
-printf 'os: %s\n' "$os"
-printf 'workflow: %s\n' "$workflow"
-printf 'swift: %s\n' "$swift_status"
-printf 'gate: %s\n' "$gate"
-printf 'app_build: %s\n' "$app_build"
-printf 'release: %s\n' "$release"
+printf 'machine: %s\nsystem: %s %s, %s CPUs, %s\nxcode: %s\nenv: %s\n' \
+  "$machine" "$os" "$(uname -m)" "$cpus" "$memory" "$xcode" "$env_state"

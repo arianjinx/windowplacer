@@ -17,7 +17,7 @@ Kind: native Swift, a SwiftPM macOS menu-bar app in `apps/app` of a Bun workspac
 
 ## Commands
 
-- Machine: `scripts/where` (`bun run where`). Run it first to see which machine and workflow this shell is on (`antigravity`, `amp-orb`, `claude-remote`, `linux`, or `macos`).
+- Machine: `scripts/where` (`bun run where`). Run it first to see which machine this shell is on (`amp-orb`, `antigravity`, `claude-cloud`, `mac`, `mac-satellite`, `laptop` or `linux`).
 - Run: `bun run start`
 - Test: `bun run test`
 - Package: `bun run bundle` builds `dist/WindowPlacer.app`. `bun run install:app` also copies it to /Applications and starts it. On its first run it adds itself to Login Items. With no Developer ID or Apple Development identity, the build is ad hoc signed, takes the bundle id `me.arianpradana.windowplacer.adhoc` and is never installed: macOS records an ad hoc menu bar app by its binary path, and a stale record like that stops the "Allow in the Menu Bar" switch from reaching the installed app. The first bundle runs `scripts/icon.sh` when `Assets.car` and `AppIcon.icns` are missing.
@@ -28,7 +28,7 @@ Kind: native Swift, a SwiftPM macOS menu-bar app in `apps/app` of a Bun workspac
 
 ## Where work runs
 
-Run `scripts/where` first so Antigravity and Amp workflows never clash. One shared `.agents/setup` works on every machine and branches only on OS and installed tools.
+Run `scripts/where` first and say which machine this is. Load the `arianjinx-mode` skill when this session has it. One shared `.agents/setup` works on every machine and branches only on OS and installed tools.
 
 - **Antigravity cloud agents (Linux):** `.agents/environment.json` runs `bash .agents/setup` automatically on VM boot and persists `~/.bun/bin` and `~/.local/bin` in `~/.bashrc` for non-interactive shells. Use Antigravity tools (`poteto-mode/references/agy-tools.md`); do not call Amp orb or thread tools here. Run `VERIFY_SKIP_APP=1 scripts/verify.sh`, and export `VERIFY_SKIP_APP=1` before `git push` so the pre-push hook skips the Mac app half.
 - **Amp orbs (Linux):** run `bash .agents/setup` once online, then `VERIFY_SKIP_APP=1 scripts/verify.sh` and export `VERIFY_SKIP_APP=1` before pushing. Amp child threads and `Amp-Thread-ID` trailers belong to Amp runs only. A Swift 6.3 toolchain from swift.org runs `PlacerCore` tests when installed.
