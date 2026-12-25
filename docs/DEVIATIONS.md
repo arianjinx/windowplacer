@@ -4,7 +4,7 @@ Intended differences from a rule in GOAL.md, with the reason.
 
 ## Apple silicon only
 
-`dist/WindowPlacer.app` holds an arm64 binary and no Intel slice, as the maker's other menubar apps do. Intel Macs top out at macOS 26, and the app runs only on the owner's Apple silicon Mac. To bring Intel back, add `--arch x86_64` to `scripts/bundle.sh` and test it on an Intel Mac, not under Rosetta.
+`dist/WindowPlacer.app` holds an arm64 binary and no Intel slice, as the maker's other menubar apps do. Intel Macs top out at macOS 26, and the app runs only on the owner's Apple silicon Mac. To bring Intel back, add `--arch x86_64` to scripts/bundle.sh and test it on an Intel Mac, not under Rosetta.
 
 ## The minimum is macOS 13
 
