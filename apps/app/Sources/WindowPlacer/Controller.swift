@@ -12,9 +12,6 @@ final class Controller {
   private var menu: StatusMenu?
   private var recording = false
 
-  /// Shortcuts macOS refused at the last registration because another app holds them.
-  private(set) var refused: Set<Action> = []
-
   func start() {
     menu = StatusMenu(controller: self)
     registerHotkeys()
@@ -105,7 +102,7 @@ final class Controller {
     if recording {
       hotkeys.unregisterAll()
     } else {
-      refused = hotkeys.register(Store.hotkeys())
+      hotkeys.register(Store.hotkeys())
     }
   }
 

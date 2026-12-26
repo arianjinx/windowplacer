@@ -80,13 +80,12 @@ extension Hotkey {
     let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
     guard !flags.isDisjoint(with: [.command, .option, .control]) else { return nil }
     var carbon: UInt32 = 0
-    var symbols = ""
-    if flags.contains(.control) { carbon |= UInt32(controlKey); symbols += "⌃" }
-    if flags.contains(.option) { carbon |= UInt32(optionKey); symbols += "⌥" }
-    if flags.contains(.shift) { carbon |= UInt32(shiftKey); symbols += "⇧" }
-    if flags.contains(.command) { carbon |= UInt32(cmdKey); symbols += "⌘" }
+    if flags.contains(.control) { carbon |= UInt32(controlKey) }
+    if flags.contains(.option) { carbon |= UInt32(optionKey) }
+    if flags.contains(.shift) { carbon |= UInt32(shiftKey) }
+    if flags.contains(.command) { carbon |= UInt32(cmdKey) }
     let key = Self.keyNames[Int(event.keyCode)] ?? (event.charactersIgnoringModifiers ?? "?").uppercased()
-    self.init(keyCode: UInt32(event.keyCode), modifiers: carbon, label: symbols + key)
+    self.init(keyCode: UInt32(event.keyCode), modifiers: carbon, key: key)
   }
 
   private static let keyNames: [Int: String] = [
