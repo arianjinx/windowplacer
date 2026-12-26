@@ -11,7 +11,7 @@ scripts/icon.sh
 scripts/score --no-gate
 ```
 
-Commit `apps/app/assets/Assets.car` and `AppIcon.icns` that `scripts/icon.sh` writes. The first run is also the first time the AppKit code compiles; fix any compiler error before anything else.
+Commit `apps/app/assets/Assets.car` and `AppIcon.icns` that `scripts/icon.sh` writes.
 
 ## Permission
 
@@ -35,7 +35,7 @@ Commit `apps/app/assets/Assets.car` and `AppIcon.icns` that `scripts/icon.sh` wr
 - Stage Manager on with recent apps shown: Maximize and Left half leave the whole recent-apps strip visible; with the Dock on the left the strip is on the right and Right half leaves it clear. With recent apps hidden, or Stage Manager off, Maximize fills the screen again at the next shortcut.
 - Gap 10 in Settings: left and right halves sit 10 points apart and 10 from each screen edge; gap 0 gives the old frames.
 - Shortcut keys set to ⌥⌘: ⌘⌥← places the left half and ⌘⌥1 the left third in Finder, the ⌃⌥ shortcuts no longer do, the menu prints the new keys, and a shortcut recorded by hand keeps its keys.
-- Settings: record a new shortcut, clear one, record one macOS or another app holds and read the warning, then Reset to Defaults…. The window fits 16 shortcut rows on the smallest display in use.
+- Settings: record a new shortcut, clear one, record one macOS or another app holds and read the warning, then Reset to Defaults…. The window fits on the smallest display in use.
 - Drag snapping off: `sample $(pgrep WindowPlacer) 3` shows no AXObserver activity. On: dragging a window to each edge and corner shows the preview and snaps on release, and releasing elsewhere does nothing. Quit an app, open it again, and drag its first window to an edge as soon as it appears: it snaps, without switching away and back. With macOS edge tiling on, the Settings sheet offers to turn it off, and Turn Off stops macOS tiling at the same edges.
 - The menu bar icon (a window, left half filled), the menu with the key equivalents printed beside each action, and the app icon in the DMG look right in light and dark.
 - Compare with the original on the same Mac: time from shortcut press to the window settled, on a slow app and a fast one, and footprint and idle CPU through `scripts/score --bench`.
