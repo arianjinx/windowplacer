@@ -13,7 +13,7 @@ func `every action in the main menu has a default shortcut and none repeat`(set:
   let both = Modifier.command | Modifier.option
   for (action, key) in command { #expect(key.modifiers & both == both, "\(action)") }
   #expect(try #require(command[.leftHalf]).label == "⌥⌘←")
-  #expect(try #require(command[.leftThird]).label == "⌥⌘1")
+  #expect(try #require(command[.leftThird]).label == "⌥⇧⌘1")
   #expect(try #require(command[.nextDisplay]).label == "⌃⌥⌘→")
   #expect(Hotkey.defaults == Hotkey.defaults(for: .controlOption))
 }
@@ -23,10 +23,20 @@ func `every action in the main menu has a default shortcut and none repeat`(set:
     2: "Dock", 3: "Find and Replace", 32: "Page Source", 34: "Developer Tools", 38: "Console", 8: "Copy Path",
     51: "Delete Immediately", 17: "Toolbar", 4: "Hide Others", 46: "Minimize All", 13: "Close All",
     37: "Downloads", 11: "Bookmarks", 35: "Path Bar", 1: "Save All", 9: "Move", 53: "Force Quit", 49: "Finder Search",
+    29: "Text", 18: "Heading 1", 19: "Heading 2", 20: "Heading 3", 21: "To-do", 23: "Bullets", 22: "Numbers",
+    26: "Toggle", 28: "Code", 25: "Page",
   ]
   for (action, key) in Hotkey.defaults(for: .commandOption) where key.modifiers == Modifier.command | Modifier.option {
     #expect(taken[key.keyCode] == nil, "\(action) takes ⌘⌥ \(taken[key.keyCode] ?? "")")
   }
+}
+
+@Test(arguments: KeySet.allCases)
+func `no default shortcut is a number shortcut macOS holds`(set: KeySet) {
+  let shift = Modifier.command | Modifier.shift
+  let screenshots = [20, 21, 23, 22, 26].map { KeyCombo(keyCode: $0, modifiers: shift) }
+  let held = Set(screenshots + [KeyCombo(keyCode: 21, modifiers: shift | Modifier.option)])
+  for (action, key) in Hotkey.defaults(for: set) { #expect(!held.contains(key.combo), "\(action) takes \(key.label)") }
 }
 
 @Test(arguments: KeySet.allCases)

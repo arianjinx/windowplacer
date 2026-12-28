@@ -57,24 +57,30 @@ extension Hotkey {
 
   /// The starting shortcuts for a key set. ⌘⌥ keeps the ⌃⌥ keys where ⌘⌥ is free, and moves the ones
   /// macOS, Finder or browsers already hold under ⌘⌥: the thirds to 1 2 3 (⌘⌥D shows the Dock, ⌘⌥F is
-  /// Find and Replace), the quarters to 4 5 6 7 (⌘⌥U I J open a browser's page source and developer tools),
+  /// Find and Replace), the quarters to 5 6 7 8 (⌘⌥U I J open a browser's page source and developer tools),
   /// right two thirds to R (⌘⌥T toggles Finder's toolbar), center to G (⌘⌥C copies a path in Finder) and
-  /// restore to Z (⌘⌥Delete deletes a file in Finder at once).
+  /// restore to Z (⌘⌥Delete deletes a file in Finder at once). The numbers add ⇧, because ⌘⌥ with a number sets
+  /// a heading in Notion and other editors, and ⇧⌘ with one takes a screenshot. macOS holds ⌥⇧⌘4, so 4 is unused.
   public static func defaults(for set: KeySet) -> [Action: Hotkey] {
     let base = set.modifiers
-    let keys: [(Action, UInt32, String)] =
+    let shifted = base | Modifier.shift
+    let keys: [(Action, UInt32, UInt32, String)] =
       switch set {
       case .controlOption:
         [
-          (.topLeft, 32, "U"), (.topRight, 34, "I"), (.bottomLeft, 38, "J"), (.bottomRight, 40, "K"),
-          (.leftThird, 2, "D"), (.centerThird, 3, "F"), (.rightThird, 5, "G"),
-          (.leftTwoThirds, 14, "E"), (.rightTwoThirds, 17, "T"), (.center, 8, "C"), (.restore, 51, "⌫"),
+          (.topLeft, 32, base, "U"), (.topRight, 34, base, "I"),
+          (.bottomLeft, 38, base, "J"), (.bottomRight, 40, base, "K"),
+          (.leftThird, 2, base, "D"), (.centerThird, 3, base, "F"), (.rightThird, 5, base, "G"),
+          (.leftTwoThirds, 14, base, "E"), (.rightTwoThirds, 17, base, "T"),
+          (.center, 8, base, "C"), (.restore, 51, base, "⌫"),
         ]
       case .commandOption:
         [
-          (.topLeft, 21, "4"), (.topRight, 23, "5"), (.bottomLeft, 22, "6"), (.bottomRight, 26, "7"),
-          (.leftThird, 18, "1"), (.centerThird, 19, "2"), (.rightThird, 20, "3"),
-          (.leftTwoThirds, 14, "E"), (.rightTwoThirds, 15, "R"), (.center, 5, "G"), (.restore, 6, "Z"),
+          (.topLeft, 23, shifted, "5"), (.topRight, 22, shifted, "6"),
+          (.bottomLeft, 26, shifted, "7"), (.bottomRight, 28, shifted, "8"),
+          (.leftThird, 18, shifted, "1"), (.centerThird, 19, shifted, "2"), (.rightThird, 20, shifted, "3"),
+          (.leftTwoThirds, 14, base, "E"), (.rightTwoThirds, 15, base, "R"),
+          (.center, 5, base, "G"), (.restore, 6, base, "Z"),
         ]
       }
     let shared: [(Action, UInt32, UInt32, String)] = [
@@ -83,8 +89,7 @@ extension Hotkey {
       (.nextDisplay, 124, base | Modifier.control | Modifier.command, "→"),
       (.previousDisplay, 123, base | Modifier.control | Modifier.command, "←"),
     ]
-    let table = keys.map { ($0.0, $0.1, base, $0.2) } + shared
-    return Dictionary(uniqueKeysWithValues: table.map { ($0.0, Hotkey(keyCode: $0.1, modifiers: $0.2, key: $0.3)) })
+    return Dictionary(uniqueKeysWithValues: (keys + shared).map { ($0.0, Hotkey(keyCode: $0.1, modifiers: $0.2, key: $0.3)) })
   }
 }
 
